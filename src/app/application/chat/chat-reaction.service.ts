@@ -5,8 +5,8 @@ import { ObjectStore } from '@axe/core/sync/object-store';
 import { ChatMessage } from '@axe/domain/chat/chat-message';
 import { ChatReaction } from '@axe/domain/chat/chat-reaction';
 import { stampOf, stampOrder } from '@axe/domain/chat/stamp-catalog';
-import { PeerCursor } from '@axe/domain/peer/peer-cursor';
 import { Config } from '@axe/domain/peer/config';
+import { PeerCursor } from '@axe/domain/peer/peer-cursor';
 import { canRoleEdit, PeerRole } from '@axe/domain/peer/peer-role';
 
 /** One stamp on a line: how many put it on, who they are, and whether the reader is among them. */
