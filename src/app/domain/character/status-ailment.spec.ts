@@ -40,6 +40,13 @@ describe('encodeStatusAilment()', () => {
     );
   });
 
+  it('says a state is kept as a buff, and nothing for a debuff, which a state is unless said', () => {
+    expect(encodeStatusAilment({ ...newStatusAilment('加速'), kind: 'buff' })).toBe('加速 kind:buff');
+    expect(encodeStatusAilment(newStatusAilment('毒'))).toBe('毒');
+    expect(decodeStatusAilment('加速 kind:buff')?.kind).toBe('buff');
+    expect(decodeStatusAilment('毒')?.kind).toBe('debuff');
+  });
+
   it('writes nothing for a state with no name', () => {
     expect(encodeStatusAilment(ailment({ name: '  ' }))).toBe('');
   });

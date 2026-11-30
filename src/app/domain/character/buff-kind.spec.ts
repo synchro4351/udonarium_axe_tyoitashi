@@ -38,6 +38,12 @@ describe('whether a buff is a buff or a debuff', () => {
       expect(buffKindOf(row('毒'), [])).toBe('buff');
     });
 
+    it('reads a buff with no mark that goes by the name of a state kept as a buff as a buff', () => {
+      const kept = [...catalog, { ...newStatusAilment('加速'), kind: 'buff' as const }];
+      expect(buffKindOf(row('加速'), kept)).toBe('buff');
+      expect(buffKindOf(row('毒'), kept)).toBe('debuff');
+    });
+
     it('takes the mark over the room’s list of states, either way', () => {
       expect(buffKindOf(row('毒', { [DataElementAttribute.BUFF_KIND]: 'buff' }), catalog)).toBe('buff');
       expect(buffKindOf(row('猛攻撃', { [DataElementAttribute.BUFF_KIND]: 'debuff' }), catalog)).toBe('debuff');

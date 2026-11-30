@@ -27,6 +27,15 @@ describe('putting a state on a piece marks the buff a debuff (acceptance 2)', ()
     expect(buffKindMarkOf(character.buffs.find('毒')!)).toBe('debuff');
   });
 
+  it('marks the buff a buff where the state is kept as one', () => {
+    const haste = { ...newStatusAilment('加速'), kind: 'buff' as const };
+    StatusAilmentCatalog.instance.ailments = [poison, haste];
+
+    plantStatusAilment(character, haste);
+
+    expect(buffKindMarkOf(character.buffs.find('加速')!)).toBe('buff');
+  });
+
   it('writes the mark when a buff command names the state', () => {
     edit('&毒');
 

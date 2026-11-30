@@ -1,3 +1,4 @@
+import type { BuffKind } from '@axe/domain/character/buff-kind';
 import { BUFF_TIMINGS, BuffTiming } from '@axe/domain/character/buff-timing';
 
 /**
@@ -39,6 +40,11 @@ export interface StatusAilment {
   op: string;
   /** How far it moves it, or what it holds it at. */
   amount: string;
+  /**
+   * Whether it goes on as a buff or a debuff: a state is a debuff unless kept as a buff, so a room can
+   * keep its blessings and stances here beside its poisons.
+   */
+  kind: BuffKind;
 }
 
 const CODE_PREFIX = {
@@ -49,6 +55,7 @@ const CODE_PREFIX = {
   stat: 'stat:',
   op: 'op:',
   amount: 'amount:',
+  kind: 'kind:',
   effect: 'effect:',
 } as const;
 
@@ -102,7 +109,18 @@ export function withRounds(ailment: StatusAilment, rounds: number): StatusAilmen
  * cleared.
  */
 export function newStatusAilment(name: string): StatusAilment {
-  return { name, color: '', icon: '', rounds: 0, timing: 'none', effect: '', stat: '', op: '', amount: '' };
+  return {
+    name,
+    color: '',
+    icon: '',
+    rounds: 0,
+    timing: 'none',
+    effect: '',
+    stat: '',
+    op: '',
+    amount: '',
+    kind: 'debuff',
+  };
 }
 
 /**
@@ -127,6 +145,8 @@ export function encodeStatusAilment(ailment: StatusAilment): string {
     codes.push(CODE_PREFIX.op + ailment.op.trim());
     codes.push(CODE_PREFIX.amount + ailment.amount.trim());
   }
+  // A debuff is what a state is unless said otherwise, so a room written before the kind reads the same.
+  if (ailment.kind === 'buff') codes.push(CODE_PREFIX.kind + 'buff');
   if (ailment.effect.trim().length > 0) codes.push(CODE_PREFIX.effect + ailment.effect.trim());
   return codes.join(' ');
 }
@@ -164,6 +184,8 @@ export function decodeStatusAilment(line: string): StatusAilment | null {
       ailment.op = token.slice(CODE_PREFIX.op.length);
     } else if (token.startsWith(CODE_PREFIX.amount)) {
       ailment.amount = token.slice(CODE_PREFIX.amount.length);
+    } else if (token.startsWith(CODE_PREFIX.kind)) {
+      ailment.kind = token.slice(CODE_PREFIX.kind.length) === 'buff' ? 'buff' : 'debuff';
     } else if (token.startsWith(CODE_PREFIX.timing)) {
       const timing = token.slice(CODE_PREFIX.timing.length);
       if ((BUFF_TIMINGS as readonly string[]).includes(timing)) {
