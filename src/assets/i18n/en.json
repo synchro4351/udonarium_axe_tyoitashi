@@ -6781,6 +6781,8 @@
       "keep": "Keep",
       "empty": "No layouts kept yet",
       "stand": "Arrange this screen so",
+      "importFile": "Read from a file",
+      "exportFile": "Write to a file",
       "forget": "Remove",
       "offer": {
         "words": "[Layout] {{title}} ({{count}} panels)",
@@ -6794,7 +6796,9 @@
         "kept": "Kept the arrangement on screen",
         "nothing": "No panels to keep. Open some panels first",
         "offered": "Handed round the chat",
-        "refused": "You cannot write in this tab"
+        "refused": "You cannot write in this tab",
+        "imported": "Kept the layout from the file",
+        "unreadable": "That file holds no layout"
       }
     },
     "statusAilment": {

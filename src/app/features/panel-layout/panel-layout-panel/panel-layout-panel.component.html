@@ -22,6 +22,17 @@
         {{ 'feature.panelLayout.keep' | transloco }}
       </button>
     </div>
+    <label class="text-ui-muted flex cursor-pointer items-center gap-1.5 text-[12px]">
+      <i class="material-icons text-[16px]!">upload_file</i>
+      {{ 'feature.panelLayout.importFile' | transloco }}
+      <input
+        type="file"
+        class="hidden"
+        accept=".json,application/json"
+        data-testid="panel-layout-import"
+        (change)="importFile($event)"
+      />
+    </label>
   </section>
 
   <section class="flex flex-col gap-1.5" data-testid="panel-layout-list">
@@ -38,6 +49,9 @@
           </button>
           <button type="button" data-testid="panel-layout-stand" (click)="stand(layout)">
             {{ 'feature.panelLayout.stand' | transloco }}
+          </button>
+          <button type="button" data-testid="panel-layout-export" (click)="exportFile(layout)">
+            {{ 'feature.panelLayout.exportFile' | transloco }}
           </button>
           <button type="button" data-testid="panel-layout-forget" (click)="forget(layout)">
             {{ 'feature.panelLayout.forget' | transloco }}
