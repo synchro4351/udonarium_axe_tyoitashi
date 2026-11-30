@@ -85,6 +85,22 @@ describe('ChatReactionService', () => {
     vi.restoreAllMocks();
   });
 
+  it('puts a stamp on for a guest where the room lets guests react, and takes it off again', () => {
+    const message = line();
+    PeerCursor.myCursor.role = PeerRole.Guest;
+    Config.instance.guestsMayReact = true;
+    try {
+      expect(service.mayReact).toBe(true);
+      expect(service.toggle(message, 'seal:ok')).toBe(true);
+      expect(records()).toHaveLength(1);
+      expect(service.toggle(message, 'seal:ok')).toBe(false);
+      expect(records()).toHaveLength(0);
+    } finally {
+      Config.instance.guestsMayReact = false;
+    }
+    expect(service.mayReact).toBe(false);
+  });
+
   it("never writes to anybody else's record", () => {
     const message = line();
     answer(message, 'other', 'あいて', 'sfx:creepy');

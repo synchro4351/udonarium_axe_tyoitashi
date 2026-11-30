@@ -249,6 +249,7 @@ export const ROOM_SETTINGS = {
   defaultDiceBot: held('defaultDiceBot', 'shared'),
   diceStage: held('diceStage', 'shared', asDiceStage),
   speechBubblesEnabled: held('speechBubblesEnabled', 'shared'),
+  guestsMayReact: held('guestsMayReact', 'shared'),
   controllerResources: held('controllerResources', 'shared'),
   systemNotices: held('systemNotices', 'shared'),
 

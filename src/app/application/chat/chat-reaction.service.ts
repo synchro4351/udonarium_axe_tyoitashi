@@ -6,7 +6,8 @@ import { ChatMessage } from '@axe/domain/chat/chat-message';
 import { ChatReaction } from '@axe/domain/chat/chat-reaction';
 import { stampOf, stampOrder } from '@axe/domain/chat/stamp-catalog';
 import { PeerCursor } from '@axe/domain/peer/peer-cursor';
-import { canRoleEdit } from '@axe/domain/peer/peer-role';
+import { Config } from '@axe/domain/peer/config';
+import { canRoleEdit, PeerRole } from '@axe/domain/peer/peer-role';
 
 /** One stamp on a line: how many put it on, who they are, and whether the reader is among them. */
 export interface ReactionTally {
@@ -73,7 +74,10 @@ export class ChatReactionService {
    */
   get mayReact(): boolean {
     this.objectChange.trackMyCursor();
-    return canRoleEdit(PeerCursor.myRole);
+    this.objectChange.versionOf('Config')();
+    if (canRoleEdit(PeerCursor.myRole)) return true;
+    // A guest, where the room lets guests put stamps on lines too.
+    return PeerCursor.myRole === PeerRole.Guest && Config.instance.guestsMayReact;
   }
 
   /**

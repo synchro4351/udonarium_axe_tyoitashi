@@ -70,6 +70,7 @@ export class Config extends withRuleAnswers() implements InnerXml {
   @SyncVar('_stampRules') private _stampRules: string = '';
   @SyncVar('_systemNotices') private _systemNotices: string = '';
   @SyncVar('_speechBubbles') private _speechBubbles: string = '';
+  @SyncVar('_guestReactions') private _guestReactions: string = '';
   @SyncVar('_battleCutIn') private _battleCutIn: string = '';
   @SyncVar('_gameClock') private _gameClock: string = '';
   @SyncVar('_gameClockSkies') private _gameClockSkies: string = '';
@@ -380,6 +381,17 @@ export class Config extends withRuleAnswers() implements InnerXml {
   }
   set speechBubblesEnabled(enabled: boolean) {
     this._speechBubbles = enabled ? '' : 'off';
+  }
+
+  /**
+   * Whether a guest, who watches, may put stamps on the lines they are shown as well; off unless the
+   * room turned it on, which is the one value that does, so a guest writes nothing by default.
+   */
+  get guestsMayReact(): boolean {
+    return this._guestReactions === 'on';
+  }
+  set guestsMayReact(enabled: boolean) {
+    this._guestReactions = enabled ? 'on' : '';
   }
 
   /**

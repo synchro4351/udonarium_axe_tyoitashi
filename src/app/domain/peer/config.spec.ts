@@ -961,4 +961,21 @@ describe('Config', () => {
       expect(Config.instance.isSystemAvatarVisible).toBe(true);
     });
   });
+
+  describe('whether guests may react', () => {
+    afterEach(() => {
+      Config.instance.guestsMayReact = false;
+    });
+
+    it('is off until the room turns it on, and goes round with the rest of the config', () => {
+      expect(Config.instance.guestsMayReact).toBe(false);
+      Config.instance.guestsMayReact = true;
+      const context = Config.instance.toContext();
+      expect((context.syncData['attributes'] as Record<string, unknown>)['_guestReactions']).toBe('on');
+      Config.instance.guestsMayReact = false;
+      context.majorVersion += 1;
+      Config.instance.apply(context);
+      expect(Config.instance.guestsMayReact).toBe(true);
+    });
+  });
 });

@@ -61,6 +61,8 @@ export class RoomGeneralSettingsComponent {
 
   /** Whether what a character says shows in a bubble over its piece. */
   readonly speechBubbles = this.access.setting('speechBubblesEnabled');
+  /** Whether guests may put stamps on the lines they are shown. */
+  readonly guestReactions = this.access.setting('guestsMayReact');
 
   /**
    * Every value and resource the pieces in the room carry, by name, which is what a remote could
