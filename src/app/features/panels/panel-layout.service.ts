@@ -4,6 +4,7 @@ import { TRANSLATE_FN } from '@axe/application/i18n/translate.token';
 import { PanelService } from '@axe/application/ui/panel.service';
 import { readLocal, writeLocal } from '@axe/core/storage/local-preference';
 import { STORAGE_KEYS } from '@axe/core/storage/storage-keys';
+import { downloadBlob } from '@axe/core/util/download-blob';
 import type { ChatMessage } from '@axe/domain/chat/chat-message';
 import type { ChatTab } from '@axe/domain/chat/chat-tab';
 import {
@@ -105,6 +106,28 @@ export class PanelLayoutService {
     if (!layout) return false;
     this.apply(layout);
     return true;
+  }
+
+  /**
+   * Writes a layout kept to a file of its own, to hand on with a scenario or to another browser. It is a
+   * file apart from the room's save, so a scenario that cares nothing for layouts carries none.
+   */
+  exportFile(layout: PanelLayout): void {
+    const name = (layout.title || 'layout').replace(/[/\\:*?"<>|]/g, '_');
+    downloadBlob(new Blob([encodePanelLayout(layout)], { type: 'application/json' }), `${name}.axe-layout.json`);
+  }
+
+  /**
+   * Keeps the layout a file written by `exportFile` holds, under its own name, over one kept by that name
+   * before. Null, keeping nothing, for a file that holds no layout this version can stand.
+   */
+  importFile(text: string): PanelLayout | null {
+    const read = parsePanelLayout(text);
+    if (!read) return null;
+    const layout = { ...read, title: read.title || this.t('feature.panelLayout.offer.untitled') };
+    const rest = this.kept().filter((one) => one.title !== layout.title);
+    this.save([...rest, layout].slice(-KEPT_LAYOUTS_MAX));
+    return layout;
   }
 
   /** Forgets the layout kept under a name. */

@@ -9,7 +9,7 @@ import { PanelLayoutService } from '@axe/features/panels/panel-layout.service';
 import { TranslocoModule } from '@jsverse/transloco';
 
 /** What was last done, said for a while at the foot of the panel. */
-type LayoutNotice = 'kept' | 'nothing' | 'offered' | 'refused';
+type LayoutNotice = 'kept' | 'nothing' | 'offered' | 'refused' | 'imported' | 'unreadable';
 
 /**
  * The master's layouts of the room's panels: the arrangement on the table kept under a name, and a
@@ -51,6 +51,20 @@ export class PanelLayoutPanelComponent {
 
   protected stand(layout: PanelLayout): void {
     this.layouts.apply(layout);
+  }
+
+  protected exportFile(layout: PanelLayout): void {
+    this.layouts.exportFile(layout);
+  }
+
+  /** Keeps the layout of the file chosen, and lets the same file be chosen again. */
+  protected async importFile(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const imported = this.layouts.importFile(await file.text());
+    this.notice.show(imported ? 'imported' : 'unreadable');
   }
 
   protected forget(layout: PanelLayout): void {

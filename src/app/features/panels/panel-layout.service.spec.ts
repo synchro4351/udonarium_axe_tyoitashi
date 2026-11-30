@@ -113,4 +113,17 @@ describe('PanelLayoutService', () => {
     expect(openInTurn).toHaveBeenCalledWith([['inventory', { left: 0, top: 0, width: 500, height: 500 }]]);
     expect(layouts.take('not a layout')).toBe(false);
   });
+
+  it('keeps the layout a file holds under its own name, and keeps nothing from a file that holds none', () => {
+    const layouts = TestBed.inject(PanelLayoutService);
+    const layout: PanelLayout = {
+      title: '戦闘',
+      panels: [{ panel: 'inventory', left: 0, top: 0, width: 0.5, height: 1 }],
+    };
+
+    expect(layouts.importFile(encodePanelLayout(layout))).toEqual(layout);
+    expect(layouts.keptLayouts()).toEqual([layout]);
+    expect(layouts.importFile('{"title":"x","panels":[]}')).toBeNull();
+    expect(layouts.keptLayouts()).toHaveLength(1);
+  });
 });

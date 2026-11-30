@@ -7190,6 +7190,8 @@
       "keep": "기억하기",
       "empty": "아직 기억한 배치가 없습니다",
       "stand": "이 화면을 이 배치로 하기",
+      "importFile": "파일에서 불러오기",
+      "exportFile": "파일로 내보내기",
       "forget": "지우기",
       "offer": {
         "words": "[레이아웃] {{title}}(창 {{count}}개)",
@@ -7203,7 +7205,9 @@
         "kept": "지금의 배치를 기억했습니다",
         "nothing": "기억할 창이 없습니다. 창을 연 다음 기억해 주세요",
         "offered": "채팅에 올렸습니다",
-        "refused": "이 탭에는 쓸 수 없습니다"
+        "refused": "이 탭에는 쓸 수 없습니다",
+        "imported": "파일의 배치를 기억했습니다",
+        "unreadable": "배치 파일로 읽을 수 없었습니다"
       }
     },
     "statusAilment": {
