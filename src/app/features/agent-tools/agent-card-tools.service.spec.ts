@@ -167,20 +167,6 @@ describe('AgentCardTools', () => {
     await expect(call('take_card', { from: 'プレイヤー' })).rejects.toBeInstanceOf(AgentToolError);
   });
 
-  it('plays a card from its hand face up at a square, and turns it over', async () => {
-    const played = card('出す');
-    played.toHand('me');
-
-    const result = await call('play_card', { card: played.identifier, col: 3, row: 2 });
-
-    expect(played.location.name).toBe('table');
-    expect(played.state).toBe(CardState.FRONT);
-    expect(result['square']).toEqual({ col: 3, row: 2 });
-
-    await call('flip_card', { card: played.identifier, face: 'down' });
-    expect(played.state).toBe(CardState.BACK);
-  });
-
   it('refuses to play a card from a hand it does not hold for', async () => {
     peer('pl', 'プレイヤー');
     const theirs = card('他人の');
@@ -198,10 +184,6 @@ describe('AgentCardTools', () => {
 
     expect(result['dealt']).toBe(4);
     expect(result['hands']).toBe(2);
-  });
-
-  it('says a deck it cannot find is not there', async () => {
-    await expect(call('shuffle_deck', { deck: '無い山' })).rejects.toMatchObject({ code: 'not_found' });
   });
 
   it('gives a piece a hand of its own, and takes an empty one away again', async () => {

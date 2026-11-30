@@ -5,7 +5,6 @@ import { AgentToolError } from '@axe/core/agent/agent-error';
 import type { IPeerContext } from '@axe/core/network/peer-context';
 import { resetPeerContextProvider, setPeerContextProvider } from '@axe/core/network/peer-context-source';
 import { ObjectStore } from '@axe/core/sync/object-store';
-import { Alarm } from '@axe/domain/alarm/alarm';
 import { GameCharacter } from '@axe/domain/character/game-character';
 import { ChatMessage } from '@axe/domain/chat/chat-message';
 import { ChatTab } from '@axe/domain/chat/chat-tab';
@@ -15,7 +14,6 @@ import { DataElement } from '@axe/domain/data/data-element';
 import { SortOrder } from '@axe/domain/data/data-summary-setting';
 import { PeerCursor } from '@axe/domain/peer/peer-cursor';
 import { PeerRole } from '@axe/domain/peer/peer-role';
-import { Vote } from '@axe/domain/vote/vote';
 import { AgentTableTools } from '@axe/features/agent-tools/agent-table-tools.service';
 import { TEST_PROVIDERS } from '@axe/testing/test-providers';
 
@@ -95,42 +93,6 @@ describe('AgentTableTools', () => {
     piece('戦士');
 
     await expect(call('set_turn_order', { pieces: ['戦士', '戦士'] })).rejects.toBeInstanceOf(AgentToolError);
-  });
-
-  it('sorts the inventory the other way round', async () => {
-    await call('set_inventory_order', { by: 'イニシアティブ', order: 'ascending' });
-
-    expect(inventory.sortTag).toBe('イニシアティブ');
-    expect(inventory.sortOrder).toBe(SortOrder.ASC);
-  });
-
-  it('sets an alarm for everyone and says so in chat', async () => {
-    const alarm = new Alarm('Alarm');
-    alarm.initialize();
-    const made = vi.spyOn(alarm, 'makeAlarm');
-    vi.spyOn(alarm, 'startAlarm').mockImplementation(() => {});
-    const said = vi
-      .spyOn(TestBed.inject(ChatMessageService), 'sendSystemMessageAsLastSpeaker')
-      .mockImplementation(() => {});
-
-    await call('set_alarm', { seconds: 300, title: '休憩' });
-
-    expect(made).toHaveBeenCalledWith(300, '休憩', ['gm-peer'], 'gm-peer', expect.any(String), true, true);
-    expect(said).toHaveBeenCalledOnce();
-  });
-
-  it('starts a vote with the choices given, or a roll call with none', async () => {
-    const vote = new Vote('Vote');
-    vote.initialize();
-    const made = vi.spyOn(vote, 'makeVote');
-    vi.spyOn(vote, 'startVote').mockImplementation(() => {});
-    vi.spyOn(TestBed.inject(ChatMessageService), 'sendSystemMessageAsLastSpeaker').mockImplementation(() => {});
-
-    const result = await call('start_vote', { title: '次の目的地', choices: ['森', '洞窟'] });
-
-    expect(result['rollCall']).toBe(false);
-    expect(made.mock.calls[0][1]).toBe('次の目的地');
-    expect(made.mock.calls[0][3]).toEqual(['森', '洞窟']);
   });
 
   it('lists the built-in stamps and sends one by its id', async () => {

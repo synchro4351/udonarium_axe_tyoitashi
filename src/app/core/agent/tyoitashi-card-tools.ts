@@ -135,20 +135,6 @@ export const TYOITASHI_CARD_TOOLS: readonly AgentToolDefinition[] = [
     ),
   },
   {
-    name: 'flip_card',
-    title: 'Turn a card over',
-    access: 'write',
-    description: 'Turn a card on the table face up for everyone, or face down.',
-    input: input({ card: CARD, face: { type: 'string', enum: ['up', 'down'] } }, ['card', 'face']),
-  },
-  {
-    name: 'shuffle_deck',
-    title: 'Shuffle a deck',
-    access: 'write',
-    description: 'Shuffle a deck on the table.',
-    input: input({ deck: DECK }, ['deck']),
-  },
-  {
     name: 'set_piece_hand',
     title: 'Give a piece a hand of its own',
     access: 'write',

@@ -24,8 +24,6 @@ const ROW: AgentSchema = {
 
 const CELLS: AgentSchema = { type: 'integer', minimum: 1, maximum: 200 };
 
-const NOTE: AgentSchema = { type: 'string', description: 'A note, by its title or id.', minLength: 1 };
-
 const TABLE: AgentSchema = {
   type: 'string',
   description: 'A table, by name or id (see get_room); the one in view where left out.',
@@ -33,25 +31,6 @@ const TABLE: AgentSchema = {
 };
 
 export const BUILD_AGENT_TOOLS: readonly AgentToolDefinition[] = [
-  {
-    name: 'create_table',
-    title: 'Make a table',
-    access: 'gm',
-    description:
-      'Make a new table, its size in squares, its grid shown or not, and a picture of the room’s on its floor (by ' +
-      'name or id, see list_assets with kind images). It is not shown to anyone until switch_table switches to it. ' +
-      'Returns its id.',
-    input: input(
-      {
-        name: { type: 'string', minLength: 1, maxLength: 100 },
-        width: CELLS,
-        height: CELLS,
-        grid: { type: 'boolean', description: 'Show the grid. On where left out.' },
-        image: { type: 'string', description: 'The picture laid on the floor.', minLength: 1 },
-      },
-      ['name', 'width', 'height']
-    ),
-  },
   {
     name: 'place_masks',
     title: 'Lay map masks in a grid',
@@ -126,22 +105,6 @@ export const BUILD_AGENT_TOOLS: readonly AgentToolDefinition[] = [
     ),
   },
   {
-    name: 'remove_table',
-    title: 'Throw a table away',
-    access: 'gm',
-    destructive: true,
-    description: 'Throw away a table that is not in view, with everything on it.',
-    input: input({ table: { ...TABLE, description: 'The table, by name or id.' } }, ['table']),
-  },
-  {
-    name: 'remove_deck',
-    title: 'Throw a deck away',
-    access: 'gm',
-    destructive: true,
-    description: 'Throw away a deck on the table, with the cards in it (see list_assets or the table for its name).',
-    input: input({ deck: { type: 'string', description: 'The deck, by name or id.', minLength: 1 } }, ['deck']),
-  },
-  {
     name: 'turn_piece',
     title: 'Turn a piece or lay it down',
     access: 'write',
@@ -155,59 +118,6 @@ export const BUILD_AGENT_TOOLS: readonly AgentToolDefinition[] = [
         lying: { type: 'boolean', description: 'Lay it down, or stand it up with false.' },
       },
       ['piece']
-    ),
-  },
-  {
-    name: 'set_note_visibility',
-    title: 'Show a note or keep it back',
-    access: 'write',
-    description:
-      'Let everyone read a note on the table, or keep it to the game master and its owner, as the menu of a ' +
-      'note does.',
-    input: input({ note: NOTE, visible: { type: 'boolean' } }, ['note', 'visible']),
-  },
-  {
-    name: 'list_notes',
-    title: 'Read the notes',
-    access: 'read',
-    description: 'List the notes on the table this seat may read, with their titles and text.',
-    input: input({}),
-  },
-  {
-    name: 'place_note',
-    title: 'Put a note on the table',
-    access: 'write',
-    description:
-      'Put a note on the table in view, at a square: a handout, a list of what is known, a progress chart. ' +
-      'Formatted notes draw # headings, - lists and > quotes. Everyone may read it unless hidden keeps it to the ' +
-      'game master and its owner.',
-    input: input(
-      {
-        title: { type: 'string', minLength: 1, maxLength: 100 },
-        text: { type: 'string', maxLength: 10000 },
-        col: COL,
-        row: ROW,
-        width: { type: 'integer', minimum: 1, maximum: 24 },
-        height: { type: 'integer', minimum: 1, maximum: 24 },
-        formatted: { type: 'boolean' },
-        hidden: { type: 'boolean', description: 'Keep it to the game master and its owner, as a note put by hand is.' },
-      },
-      ['title', 'text']
-    ),
-  },
-  {
-    name: 'edit_note',
-    title: 'Rewrite a note',
-    access: 'write',
-    description: 'Rewrite a note on the table: its title, its text, or add lines to the end of its text.',
-    input: input(
-      {
-        note: NOTE,
-        title: { type: 'string', minLength: 1, maxLength: 100 },
-        text: { type: 'string', maxLength: 10000, description: 'The whole text, in place of what it holds.' },
-        append: { type: 'string', maxLength: 2000, description: 'Lines added to the end.' },
-      },
-      ['note']
     ),
   },
 ];

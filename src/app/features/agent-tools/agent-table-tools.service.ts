@@ -5,21 +5,17 @@ import { AgentViews } from '@axe/application/agent/agent-views.service';
 import { ChatMessageService } from '@axe/application/chat/chat-message.service';
 import { StampPackService } from '@axe/application/chat/stamp-pack.service';
 import { StampRulesService } from '@axe/application/chat/stamp-rules.service';
-import { encodeI18nList, encodeI18nMessage } from '@axe/application/i18n/i18n-message';
 import { TRANSLATE_FN } from '@axe/application/i18n/translate.token';
 import { GameObjectInventoryService } from '@axe/application/inventory/game-object-inventory.service';
 import { AgentToolError } from '@axe/core/agent/agent-error';
-import { Network } from '@axe/core/network/network';
 import { ObjectStore } from '@axe/core/sync/object-store';
-import { Alarm } from '@axe/domain/alarm/alarm';
 import { GameCharacter } from '@axe/domain/character/game-character';
 import { BUILTIN_STAMPS, stampNameKey } from '@axe/domain/chat/stamp-catalog';
 import { STAMP_WORDS, stampMatchesQuery } from '@axe/domain/chat/stamp-words';
 import { DataElement } from '@axe/domain/data/data-element';
 import { SortOrder } from '@axe/domain/data/data-summary-setting';
 import { PeerCursor } from '@axe/domain/peer/peer-cursor';
-import { Vote } from '@axe/domain/vote/vote';
-import { findOne, numberArg, textArg } from '@axe/features/agent-tools/agent-lookup';
+import { findOne, textArg } from '@axe/features/agent-tools/agent-lookup';
 import { AgentReadTools } from '@axe/features/agent-tools/agent-read-tools.service';
 
 /** The sheet item the turn order is written into where the inventory sorts by none. */
@@ -51,15 +47,6 @@ export class AgentTableTools {
 
   readonly handlers: Readonly<Record<string, AgentHandler>> = {
     set_turn_order: (args) => this.setTurnOrder(args),
-    set_inventory_order: (args) => {
-      this.inventory.sortTag = textArg(args, 'by').trim();
-      this.inventory.sortOrder = orderOf(textArg(args, 'order'));
-      if (typeof args['then_by'] === 'string') this.inventory.sortTag2nd = textArg(args, 'then_by').trim();
-      if (typeof args['then_order'] === 'string') this.inventory.sortOrder2nd = orderOf(textArg(args, 'then_order'));
-      return this.inventoryOrder();
-    },
-    set_alarm: (args) => this.setAlarm(args),
-    start_vote: (args) => this.startVote(args),
     list_stamps: (args) => {
       const query = textArg(args, 'name');
       // Found by the words a stamp goes by as well as its name, as the picker finds them.
@@ -108,90 +95,6 @@ export class AgentTableTools {
     };
   }
 
-  private setAlarm(args: Readonly<Record<string, unknown>>): unknown {
-    if (PeerCursor.isMyselfKeptOffTable) throw new AgentToolError('not_allowed', 'This seat is kept off the table.');
-    const alarm = this.objectStore.get<Alarm>('Alarm');
-    if (!alarm) throw new AgentToolError('failed', 'The room has no alarm.');
-    const seconds = Math.min(3600, Math.max(1, Math.floor(numberArg(args, 'seconds', 60))));
-    const { peerIds, everyone, names } = this.targets(args['to']);
-    const target = everyone ? encodeI18nMessage('feature.alarm.targetAll') : ` >${names.join(' ')} `;
-    alarm.makeAlarm(
-      seconds,
-      textArg(args, 'title'),
-      peerIds,
-      PeerCursor.myCursor.peerId,
-      target,
-      args['sound'] !== false,
-      args['popup'] !== false
-    );
-    this.chat.sendSystemMessageAsLastSpeaker(
-      encodeI18nList([encodeI18nMessage('feature.alarm.setMessage', { seconds }), target], '')
-    );
-    alarm.startAlarm();
-    return { seconds, to: everyone ? 'everyone' : names };
-  }
-
-  private startVote(args: Readonly<Record<string, unknown>>): unknown {
-    if (PeerCursor.isMyselfKeptOffTable) throw new AgentToolError('not_allowed', 'This seat is kept off the table.');
-    const vote = this.objectStore.get<Vote>('Vote');
-    if (!vote) throw new AgentToolError('failed', 'The room has no vote.');
-    const tab = this.read.tab(textArg(args, 'tab'));
-    const choices = ((args['choices'] as readonly string[] | undefined) ?? []).map((choice) => choice.trim());
-    const rollCall = choices.length === 0;
-    const secret = args['secret'] === true;
-    const title = rollCall ? this.t('feature.vote.rollCall') : textArg(args, 'title');
-    const { peerIds, names, everyone } = this.targets(args['to']);
-    vote.makeVote(
-      PeerCursor.myCursor.peerId,
-      title,
-      peerIds,
-      rollCall ? [this.t('feature.vote.rollCallReady')] : choices,
-      rollCall,
-      tab.identifier,
-      secret
-    );
-    vote.startVote();
-    const message = rollCall
-      ? encodeI18nMessage('feature.vote.rollCallStart')
-      : encodeI18nMessage(secret ? 'feature.vote.voteStartSecret' : 'feature.vote.voteStart', { title });
-    this.chat.sendSystemMessageAsLastSpeaker(message, tab.identifier);
-    return { rollCall, title, choices, secret, to: everyone ? 'everyone' : names };
-  }
-
-  /** The peers the seats named are linked as, this seat's own among them; everyone where none are named. */
-  private targets(given: unknown): { peerIds: string[]; names: string[]; everyone: boolean } {
-    const me = PeerCursor.myCursor;
-    const others = Network.instance.peerContexts
-      .map(
-        (context) =>
-          PeerCursor.findByPeerId(context.peerId) ?? (context.userId ? PeerCursor.findByUserId(context.userId) : null)
-      )
-      .filter((cursor): cursor is PeerCursor => cursor !== null);
-    const seats = [me, ...others];
-    const wanted = Array.isArray(given) ? (given as string[]) : [];
-    if (wanted.length === 0) {
-      return {
-        peerIds: seats.map((cursor) => cursor.peerId),
-        names: seats.map((cursor) => cursor.name),
-        everyone: true,
-      };
-    }
-    const chosen = wanted.map((name) =>
-      findOne(
-        seats,
-        name,
-        (cursor) => cursor.userId,
-        (cursor) => cursor.name,
-        'seat'
-      )
-    );
-    return {
-      peerIds: chosen.map((cursor) => cursor.peerId),
-      names: chosen.map((cursor) => cursor.name),
-      everyone: false,
-    };
-  }
-
   private stamps(): AgentStamp[] {
     const builtin = BUILTIN_STAMPS.map((stamp) => ({ id: stamp.id, name: this.t(stampNameKey(stamp)) }));
     const room = this.stampPacks
@@ -226,8 +129,4 @@ export class AgentTableTools {
     if (!sent) throw new AgentToolError('not_allowed', `The stamp ${stamp.name} cannot be sent here.`);
     return { sent: stamp.name, tab: tab.name };
   }
-}
-
-function orderOf(text: string): SortOrder {
-  return text === 'descending' ? SortOrder.DESC : SortOrder.ASC;
 }
