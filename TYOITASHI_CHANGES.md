@@ -2,7 +2,7 @@
 
 [紹介ページ](README.md) · [版ごとの履歴](TYOITASHI_VERSIONS.md)
 
-## 公式がそのままcherry-pickできる枝（r20〜r22）
+## 公式がそのままcherry-pickできる枝（r20〜r23）
 
 公式Axe v1.80.0（`5b8429b4`）だけを基点にした枝です。ファイル名やコメントに私家版の名前を入れず、公式にある仕組みだけで書いています。どれも単独で取り込めます。
 
@@ -20,6 +20,10 @@
 | [`codex/up-popout-drop`](https://github.com/synchro4351/udonarium_axe_tyoitashi/tree/codex/up-popout-drop)                       | 別窓に出したパネルにもファイルをドロップできるようにする                                                                                            |
 | [`codex/up-discard-hand`](https://github.com/synchro4351/udonarium_axe_tyoitashi/tree/codex/up-discard-hand)                     | 手札を全部捨てて卓に山にする（確認つき）                                                                                                            |
 | [`codex/up-agent-thinking`](https://github.com/synchro4351/udonarium_axe_tyoitashi/tree/codex/up-agent-thinking)                 | AIが考えている・道具を使っているあいだ、パネルに表示し、チャットに「入力中」を出す                                                                  |
+| [`codex/up-popout-join`](https://github.com/synchro4351/udonarium_axe_tyoitashi/tree/codex/up-popout-join)                       | 別窓に出したパネルに、卓の上のパネルをあとからタブとして入れる。1枚だけで出したパネルも「1枚のまとまり」として出す。公式v1.82.0が基点               |
+| [`codex/up-bridge-mcpb`](https://github.com/synchro4351/udonarium_axe_tyoitashi/tree/codex/up-bridge-mcpb)                       | ブリッジをClaude Desktopの拡張（`.mcpb`）にまとめる`npm run build:mcpb`。ポート・ほかのページ・ファイルの置き場は拡張の設定。公式v1.82.0が基点      |
+| [`codex/up-ailment-kind`](https://github.com/synchro4351/udonarium_axe_tyoitashi/tree/codex/up-ailment-kind)                     | 状態異常の登録の各行にバフ／デバフの区分を足し、パネルを「状態とバフの登録」にする。公式v1.82.0が基点                                               |
+| [`codex/up-guest-reactions`](https://github.com/synchro4351/udonarium_axe_tyoitashi/tree/codex/up-guest-reactions)               | 部屋設定「見学の人もリアクションを付けられる」（既定はオフ）。部屋のサーバー側も許す必要がある。公式v1.82.0が基点                                   |
 | [`codex/up-windows-test-paths`](https://github.com/synchro4351/udonarium_axe_tyoitashi/tree/codex/up-windows-test-paths)         | Windowsで落ちる公式の試験2つ（three-fence、bundled-models）のパスの読み方をそろえる。`codex/up-hotbar-offer`はこの上にあります                      |
 
 ちょいたしの仕組みに乗る枝は、私家版の本流を基点にしています：[`codex/tyo-agent-card-tools`](https://github.com/synchro4351/udonarium_axe_tyoitashi/tree/codex/tyo-agent-card-tools)（キャラクターの手札を使うカードの道具）、[`codex/tyo-bridge-site`](https://github.com/synchro4351/udonarium_axe_tyoitashi/tree/codex/tyo-bridge-site)（ちょいたし版ブリッジの配布）。
