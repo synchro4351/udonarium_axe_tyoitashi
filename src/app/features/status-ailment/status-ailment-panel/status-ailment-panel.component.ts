@@ -6,6 +6,7 @@ import { ObjectChangeService } from '@axe/application/sync/object-change.service
 import { ModalService } from '@axe/application/ui/modal.service';
 import { BUFF_COLORS, resolveBuffColor } from '@axe/domain/character/buff-appearance';
 import { buffIconUrlOf } from '@axe/domain/character/buff-badge';
+import { BUFF_KINDS, type BuffKind } from '@axe/domain/character/buff-kind';
 import { BUFF_TIMINGS, BuffTiming } from '@axe/domain/character/buff-timing';
 import { StatusAilment, withRounds } from '@axe/domain/character/status-ailment';
 import { FileSelecterComponent } from '@axe/ui/components/file-selecter/file-selecter.component';
@@ -36,6 +37,7 @@ export class StatusAilmentPanelComponent {
 
   readonly ailments = this.ailmentService.ailments;
   readonly timings = BUFF_TIMINGS;
+  readonly kinds = BUFF_KINDS;
   readonly colors = BUFF_COLORS;
 
   readonly newName = signal('');
@@ -123,6 +125,12 @@ export class StatusAilmentPanelComponent {
   setTiming(ailment: StatusAilment, timing: string): void {
     if (!(BUFF_TIMINGS as readonly string[]).includes(timing)) return;
     this.replace(ailment, { ...ailment, timing: timing as BuffTiming });
+  }
+
+  /** Sets whether the state goes on as a buff or a debuff; anything but the two kinds is ignored. */
+  setKind(ailment: StatusAilment, kind: string): void {
+    if (!(BUFF_KINDS as readonly string[]).includes(kind)) return;
+    this.replace(ailment, { ...ailment, kind: kind as BuffKind });
   }
 
   /** Sets the effect text written onto a character when the state is ticked. */

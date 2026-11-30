@@ -60,7 +60,7 @@ export function buffKindOf(data: DataElement, ailments: readonly StatusAilment[]
  */
 export function buffKindFrom(mark: BuffKind | null, name: string, ailments: readonly StatusAilment[]): BuffKind {
   if (mark) return mark;
-  return findStatusAilment(ailments, name) ? 'debuff' : 'buff';
+  return findStatusAilment(ailments, name)?.kind ?? 'buff';
 }
 
 /**
@@ -75,8 +75,9 @@ export function buffKindMarkPicked(
   name: string,
   ailments: readonly StatusAilment[]
 ): BuffKind | null {
+  const kept = findStatusAilment(ailments, name)?.kind ?? 'buff';
   if (picked === 'debuff') return 'debuff';
-  if (picked === 'buff' && findStatusAilment(ailments, name)) return 'buff';
+  if (picked === 'buff' && kept === 'debuff') return 'buff';
   return null;
 }
 

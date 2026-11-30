@@ -163,6 +163,22 @@
               }
             </select>
 
+            <label class="text-ui-muted">{{ 'feature.character.buff.kind' | transloco }}</label>
+            <select
+              class="rounded-ui-sm border-ui-border-panel bg-ui-input text-ui-text min-w-0 cursor-pointer border border-solid px-1 py-0.5"
+              [attr.name]="'ailment-kind-' + ailment.name"
+              data-testid="status-ailment-kind"
+              [ngModel]="ailment.kind"
+              (ngModelChange)="setKind(ailment, $event)"
+              [title]="'feature.statusAilment.kindHint' | transloco"
+            >
+              @for (kind of kinds; track kind) {
+                <option [value]="kind">{{ 'feature.character.buff.kind_' + kind | transloco }}</option>
+              }
+            </select>
+            <span></span>
+            <span></span>
+
             <label class="text-ui-muted">{{ 'feature.statusAilment.effect' | transloco }}</label>
             <input
               class="rounded-ui-sm border-ui-border-panel bg-ui-input text-ui-text col-span-3 min-w-0 border border-solid px-1 py-0.5 outline-none"

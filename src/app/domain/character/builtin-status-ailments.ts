@@ -25,6 +25,7 @@ export const DEFAULT_STATUS_AILMENTS: readonly StatusAilment[] = [
     stat: '',
     op: '',
     amount: '',
+    kind: 'debuff',
   },
   {
     name: '出血',
@@ -36,6 +37,7 @@ export const DEFAULT_STATUS_AILMENTS: readonly StatusAilment[] = [
     stat: '',
     op: '',
     amount: '',
+    kind: 'debuff',
   },
   {
     name: '燃焼',
@@ -47,6 +49,7 @@ export const DEFAULT_STATUS_AILMENTS: readonly StatusAilment[] = [
     stat: '',
     op: '',
     amount: '',
+    kind: 'debuff',
   },
   {
     name: '麻痺',
@@ -58,6 +61,7 @@ export const DEFAULT_STATUS_AILMENTS: readonly StatusAilment[] = [
     stat: '移動',
     op: '=',
     amount: '0',
+    kind: 'debuff',
   },
   {
     name: '睡眠',
@@ -69,6 +73,7 @@ export const DEFAULT_STATUS_AILMENTS: readonly StatusAilment[] = [
     stat: '移動',
     op: '=',
     amount: '0',
+    kind: 'debuff',
   },
   {
     name: '石化',
@@ -80,6 +85,7 @@ export const DEFAULT_STATUS_AILMENTS: readonly StatusAilment[] = [
     stat: '移動',
     op: '=',
     amount: '0',
+    kind: 'debuff',
   },
   {
     name: '混乱',
@@ -91,6 +97,7 @@ export const DEFAULT_STATUS_AILMENTS: readonly StatusAilment[] = [
     stat: '',
     op: '',
     amount: '',
+    kind: 'debuff',
   },
   {
     name: '魅了',
@@ -102,6 +109,7 @@ export const DEFAULT_STATUS_AILMENTS: readonly StatusAilment[] = [
     stat: '',
     op: '',
     amount: '',
+    kind: 'debuff',
   },
   {
     name: '恐怖',
@@ -113,6 +121,7 @@ export const DEFAULT_STATUS_AILMENTS: readonly StatusAilment[] = [
     stat: '',
     op: '',
     amount: '',
+    kind: 'debuff',
   },
   {
     name: '暗闇',
@@ -124,6 +133,7 @@ export const DEFAULT_STATUS_AILMENTS: readonly StatusAilment[] = [
     stat: '',
     op: '',
     amount: '',
+    kind: 'debuff',
   },
   {
     name: '沈黙',
@@ -135,6 +145,7 @@ export const DEFAULT_STATUS_AILMENTS: readonly StatusAilment[] = [
     stat: '',
     op: '',
     amount: '',
+    kind: 'debuff',
   },
   {
     name: '鈍足',
@@ -146,6 +157,7 @@ export const DEFAULT_STATUS_AILMENTS: readonly StatusAilment[] = [
     stat: '',
     op: '',
     amount: '',
+    kind: 'debuff',
   },
 ];
 

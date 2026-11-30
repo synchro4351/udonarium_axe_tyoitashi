@@ -493,6 +493,7 @@ describe('resource-edit-helpers', () => {
         stat: '',
         op: '',
         amount: '',
+        kind: 'debuff',
       };
       const stunned: StatusAilment = {
         ...newStatusAilment('麻痺'),
