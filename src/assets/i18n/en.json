@@ -4120,6 +4120,8 @@
       "turnTick": "Play a tick on other turns",
       "turnTickHint": "When another player's character or an NPC begins its turn, a quiet single note plays on everyone else's screen.",
       "speechBubblesHint": "A public line said as a character on the table shows over its piece for a few seconds, only the words in 「」 where there are any. Whispers, secret lines, and dice or command lines do not show. Each person can hide them on their own screen from the toolbar",
+      "guestReactions": "Guests can react too",
+      "guestReactionsHint": "Guests can put stamp reactions on the lines they are shown as well, for a table that welcomes them cheering along.",
       "sectionControllerResources": "Values and resources on the remote",
       "controllerResourcesShowAll": "Show all",
       "controllerResourcesHideAll": "Hide all",

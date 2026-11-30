@@ -4120,6 +4120,8 @@
       "turnTick": "ほかの人の手番でティックを鳴らす",
       "turnTickHint": "ほかの人のキャラクターやNPCの手番が始まると、ほかの全員の画面で控えめに一音鳴ります。",
       "speechBubblesHint": "卓上のキャラクターとして話した公開の行が、そのコマの上に数秒出ます。「」があればその中だけを出します。秘話・シークレット・ダイスやコマンドの行は出ません。各自はツールバーで自分の画面だけ隠せます",
+      "guestReactions": "見学の人もリアクションを付けられる",
+      "guestReactionsHint": "見学の人も、見えている発言にスタンプのリアクションを付けられます。見学の人に賑やかしてもらいたい卓向けです。",
       "sectionControllerResources": "リモコンに出す数値とリソース",
       "controllerResourcesShowAll": "すべて出す",
       "controllerResourcesHideAll": "すべて外す",

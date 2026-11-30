@@ -4120,6 +4120,8 @@
       "turnTick": "다른 사람의 차례에 틱 울리기",
       "turnTickHint": "다른 사람의 캐릭터나 NPC의 차례가 시작되면 나머지 모두의 화면에서 작게 한 번 울립니다.",
       "speechBubblesHint": "테이블 위 캐릭터로 말한 공개 발언이 그 말 위에 몇 초간 표시됩니다. 「」가 있으면 그 안만 표시합니다. 귓속말·시크릿·주사위나 명령 발언은 표시되지 않습니다. 각자 툴바에서 자기 화면에서만 숨길 수 있습니다",
+      "guestReactions": "관전자도 리액션을 달 수 있음",
+      "guestReactionsHint": "관전자도 보이는 발언에 스탬프 리액션을 달 수 있습니다. 관전자가 분위기를 띄워 주기를 바라는 탁자를 위한 설정입니다.",
       "sectionControllerResources": "리모컨에 표시할 수치와 리소스",
       "controllerResourcesShowAll": "모두 표시",
       "controllerResourcesHideAll": "모두 끄기",
