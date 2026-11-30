@@ -48,6 +48,7 @@ describe('the keys the app keeps settings under in the browser', () => {
       myDice: 'my-dice',
       overviewMemo: 'ui-overview-memo',
       ownerKey: 'udonarium-axe.owner-key',
+      panelLayouts: 'ui-panel-layouts',
       panelTransparency: 'ui-panel-transparency',
       personalVolumes: 'audio-personal-volumes',
       pieceOverlay: 'ui-piece-overlay',

@@ -69,6 +69,7 @@ export interface ChatMessageContext {
   senderRole?: string;
   stamp?: string;
   hotbarOffer?: string;
+  layoutOffer?: string;
   diceLook?: string;
   diceImageIdentifier?: string;
   imageEffects?: string;
@@ -126,6 +127,13 @@ export class ChatMessage extends ObjectNode implements ChatMessageContext {
    * Left without an initialiser, as `stamp` is: only a line handing a page round writes it.
    */
   @SyncVar() hotbarOffer: string;
+  /**
+   * A layout of the room's panels handed round with the line, as `encodePanelLayout` writes it, for
+   * anyone to stand their own panels so. The words say what it is wherever it cannot be taken.
+   *
+   * Left without an initialiser, as `hotbarOffer` is: only a line handing a layout round writes it.
+   */
+  @SyncVar() layoutOffer: string;
   /**
    * What the person speaking was when they said it.
    *

@@ -1,0 +1,57 @@
+<div class="text-ui-text bg-ui-elevated flex h-full min-h-0 flex-col gap-2.5 overflow-y-auto p-3 text-[13px]">
+  <p class="text-ui-dim m-0 text-xs/relaxed">{{ 'feature.panelLayout.hint' | transloco }}</p>
+
+  <section
+    class="border-ui-border-panel bg-ui-surface rounded-ui flex flex-col gap-2 border border-solid p-3"
+    data-testid="panel-layout-keep"
+  >
+    <span class="text-[12px] font-semibold">{{ 'feature.panelLayout.keepHeading' | transloco }}</span>
+    <div class="flex items-center gap-2">
+      <input
+        type="text"
+        class="rounded-ui-sm border-ui-border-panel bg-ui-input text-ui-text min-w-0 flex-1 border border-solid px-2 py-1"
+        name="panel-layout-name"
+        data-testid="panel-layout-name"
+        [attr.maxlength]="titleMax"
+        [placeholder]="'feature.panelLayout.namePlaceholder' | transloco"
+        [ngModel]="name()"
+        (ngModelChange)="name.set($event)"
+        (keydown.enter)="keep()"
+      />
+      <button type="button" data-testid="panel-layout-keep-button" [disabled]="!name().trim()" (click)="keep()">
+        {{ 'feature.panelLayout.keep' | transloco }}
+      </button>
+    </div>
+  </section>
+
+  <section class="flex flex-col gap-1.5" data-testid="panel-layout-list">
+    @for (layout of layouts.keptLayouts(); track layout.title) {
+      <div
+        class="border-ui-border-panel bg-ui-surface rounded-ui flex flex-col gap-1 border border-solid p-2"
+        data-testid="panel-layout-entry"
+      >
+        <span class="font-semibold">{{ layout.title }}</span>
+        <span class="text-ui-dim text-[11px]">{{ namesOf(layout) }}</span>
+        <span class="flex flex-wrap gap-1.5">
+          <button type="button" data-testid="panel-layout-offer" (click)="offer(layout)">
+            {{ 'feature.panelLayout.offer.button' | transloco }}
+          </button>
+          <button type="button" data-testid="panel-layout-stand" (click)="stand(layout)">
+            {{ 'feature.panelLayout.stand' | transloco }}
+          </button>
+          <button type="button" data-testid="panel-layout-forget" (click)="forget(layout)">
+            {{ 'feature.panelLayout.forget' | transloco }}
+          </button>
+        </span>
+      </div>
+    } @empty {
+      <p class="text-ui-dim m-0 text-[12px]">{{ 'feature.panelLayout.empty' | transloco }}</p>
+    }
+  </section>
+
+  @if (notice(); as said) {
+    <p class="text-ui-muted m-0 text-[12px]" role="status" data-testid="panel-layout-notice">
+      {{ 'feature.panelLayout.notice.' + said | transloco }}
+    </p>
+  }
+</div>

@@ -119,6 +119,7 @@ export class RoomPanelService {
     const panel = this.panelOf(name);
     const option: PanelOption = {
       title: this.t(panelLabelKey(name)),
+      roomPanel: host ? undefined : name,
       windowed: host !== undefined,
       controls: host ? [] : this.popOutControl(name, extra, setup),
       ...panel.option,
@@ -220,6 +221,14 @@ export class RoomPanelService {
               (m) => m.GameObjectInventoryComponent
             ),
           option: { width: 450, height: 600 },
+        };
+      case 'panelLayouts':
+        return {
+          load: () =>
+            import('@axe/features/panel-layout/panel-layout-panel/panel-layout-panel.component').then(
+              (m) => m.PanelLayoutPanelComponent
+            ),
+          option: { width: 440, height: 520, minWidth: 340, minHeight: 320, single: 'panel-layouts' },
         };
       case 'menuEditor':
         return {

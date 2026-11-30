@@ -31,6 +31,7 @@ const FAB: MenuLayout = {
     group('table', 'table_restaurant', 'app.fab.table', [
       'tableSetting',
       'scene',
+      'panelLayouts',
       'mapEditor',
       'dungeonGenerator',
       'tabletopDisplay',

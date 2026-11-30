@@ -353,6 +353,27 @@ export class ChatMessageService {
   }
 
   /**
+   * Hands a layout of the room's panels round a tab, under words that say what it is, for anyone to
+   * stand their panels so. Null where the reader may not speak in the tab.
+   */
+  sendLayoutOffer(chatTab: ChatTab, words: string, offer: string): ChatMessage | null {
+    if (!canRoleSpeakTab(chatTab, PeerCursor.myRole)) return null;
+    const sendFrom = PeerCursor.myCursor.identifier;
+    return chatTab.addMessage({
+      from: Network.instance.peerContext.userId,
+      name: this.makeMessageName(sendFrom),
+      imageIdentifier: this.findImageIdentifier(sendFrom, 0),
+      timestamp: this.calcTimeStamp(chatTab),
+      text: words,
+      messColor: resolveMessageColor(undefined, '#000000'),
+      sendFrom,
+      senderRole: PeerCursor.myRole,
+      ...this.speakerMarks(),
+      layoutOffer: offer,
+    });
+  }
+
+  /**
    * Speaks a line into a tab as a piece or a peer, and tells the dice table and resource edits
    * about it.
    *

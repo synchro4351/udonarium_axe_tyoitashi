@@ -6773,6 +6773,30 @@
         "right": "Right"
       }
     },
+    "panelLayout": {
+      "title": "Layouts",
+      "hint": "Keep the arrangement of your panels (which are open, where and how large) under a name and hand it round the chat. A player who takes it has the same panels where you put them. Layouts are kept in this browser, not in the room's save.",
+      "keepHeading": "Keep the arrangement on screen",
+      "namePlaceholder": "Name (e.g. Exploring, Combat)",
+      "keep": "Keep",
+      "empty": "No layouts kept yet",
+      "stand": "Arrange this screen so",
+      "forget": "Remove",
+      "offer": {
+        "words": "[Layout] {{title}} ({{count}} panels)",
+        "untitled": "Layout",
+        "button": "Hand round the chat",
+        "take": "Arrange my panels so",
+        "undo": "Back to my arrangement",
+        "taken": "Arranged"
+      },
+      "notice": {
+        "kept": "Kept the arrangement on screen",
+        "nothing": "No panels to keep. Open some panels first",
+        "offered": "Handed round the chat",
+        "refused": "You cannot write in this tab"
+      }
+    },
     "statusAilment": {
       "title": "States and buffs",
       "hint": "What is kept here lines up as columns in the inventory's compact view, and a tick puts it on a piece. Ailments such as poison and boons such as haste can both be kept.",

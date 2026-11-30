@@ -64,6 +64,8 @@ export interface PanelSize {
 
 export interface PanelOption {
   title?: string;
+  /** Which of the room's panels this is, for a layout of the room's panels to find it by. */
+  roomPanel?: string;
   left?: number;
   top?: number;
   width?: number;
@@ -191,6 +193,12 @@ export class PanelService {
    * that is no longer there, and the next press opens what it meant to close.
    */
   private static readonly singlesVersion = signal(0);
+
+  /** The room's panels standing on the table, which a layout of them is read from and cleared by. */
+  private static readonly standingRoomPanels = new Set<PanelService>();
+
+  /** Which of the room's panels this one is; empty for any other panel. */
+  roomPanel = '';
   private readonly _title = signal('');
   /** The title shown in the panel's title bar. */
   get title(): string {
@@ -382,6 +390,11 @@ export class PanelService {
    * anything that only wants to know. One still being opened counts as open, for the same
    * reason it does there.
    */
+  /** The room's panels standing on the table now, those opened first first. */
+  roomPanelsStanding(): readonly PanelService[] {
+    return [...PanelService.standingRoomPanels];
+  }
+
   hasSingle(name: string): boolean {
     PanelService.singlesVersion();
     return PanelService.opening.has(name) || PanelService.singles.has(name);
@@ -438,6 +451,10 @@ export class PanelService {
     if (inheritedOption) this.applyPanelOption(panelComponentRef, childPanelService, inheritedOption);
     if (option?.windowed) childPanelService.windowed.set(true);
     if (option?.controls) childPanelService.panelControls.set(option.controls);
+    if (option?.roomPanel && !option.windowed) {
+      childPanelService.roomPanel = option.roomPanel;
+      PanelService.standingRoomPanels.add(childPanelService);
+    }
     const single = option?.single;
     if (single) {
       PanelService.singles.set(single, childPanelService);
@@ -448,6 +465,7 @@ export class PanelService {
     // opened in without ever having gone away.
     bodyComponentRef.onDestroy(() => {
       childPanelService.frame = null;
+      PanelService.standingRoomPanels.delete(childPanelService);
       const held = childPanelService.heldSingle;
       if (held && PanelService.singles.get(held) === childPanelService) {
         PanelService.singles.delete(held);
