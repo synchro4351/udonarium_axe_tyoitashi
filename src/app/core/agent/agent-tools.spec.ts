@@ -70,6 +70,7 @@ describe('AGENT_TOOLS', () => {
       'list_objects',
       'get_object',
       'list_stamps',
+      'list_layouts',
       'list_cards',
     ]);
     expect(agentToolOf('draw_card')?.access).toBe('write');
@@ -78,6 +79,7 @@ describe('AGENT_TOOLS', () => {
       'generate_map',
       'apply_scene',
       'send_scenario_text',
+      'offer_layout',
       'place_masks',
       'remove_masks',
       'scratch_masks',

@@ -15,6 +15,7 @@ import { SortOrder } from '@axe/domain/data/data-summary-setting';
 import { PeerCursor } from '@axe/domain/peer/peer-cursor';
 import { PeerRole } from '@axe/domain/peer/peer-role';
 import { AgentTableTools } from '@axe/features/agent-tools/agent-table-tools.service';
+import { PanelLayoutService } from '@axe/features/panels/panel-layout.service';
 import { TEST_PROVIDERS } from '@axe/testing/test-providers';
 
 const signal = new AbortController().signal;
@@ -118,5 +119,26 @@ describe('AgentTableTools', () => {
 
     const line = ObjectStore.instance.getObjects<ChatMessage>(ChatMessage).find((one) => one.sentStamp)!;
     expect(line.isByAi).toBe(true);
+  });
+
+  it("lists the layouts kept, and hands one round the chat marked as the AI's, refusing a name not kept", async () => {
+    const layouts = TestBed.inject(PanelLayoutService);
+    const layout = {
+      title: '戦闘',
+      panels: [{ panel: 'inventory' as const, left: 0, top: 0, width: 0.5, height: 1 }],
+    };
+    vi.spyOn(layouts, 'keptLayouts').mockReturnValue([layout]);
+    vi.spyOn(layouts, 'keptNamed').mockImplementation((name) => (name === '戦闘' ? layout : null));
+
+    expect(await call('list_layouts')).toEqual({ layouts: [{ name: '戦闘', panels: ['inventory'] }] });
+
+    const result = await call('offer_layout', { name: '戦闘' });
+    expect(result).toEqual({ offered: '戦闘', panels: 1, tab: 'メイン' });
+    const lines = ObjectStore.instance.getObjects<ChatMessage>(ChatMessage);
+    const line = lines[lines.length - 1];
+    expect(line.layoutOffer).toContain('inventory');
+    expect(line.isByAi).toBe(true);
+
+    await expect(call('offer_layout', { name: 'ない' })).rejects.toBeInstanceOf(AgentToolError);
   });
 });

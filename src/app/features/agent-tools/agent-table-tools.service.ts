@@ -17,6 +17,7 @@ import { SortOrder } from '@axe/domain/data/data-summary-setting';
 import { PeerCursor } from '@axe/domain/peer/peer-cursor';
 import { findOne, textArg } from '@axe/features/agent-tools/agent-lookup';
 import { AgentReadTools } from '@axe/features/agent-tools/agent-read-tools.service';
+import { PanelLayoutService } from '@axe/features/panels/panel-layout.service';
 
 /** The sheet item the turn order is written into where the inventory sorts by none. */
 const TURN_ORDER_KEY = '行動順';
@@ -44,6 +45,7 @@ export class AgentTableTools {
   private readonly stampRules = inject(StampRulesService);
   private readonly t = inject(TRANSLATE_FN);
   private readonly persona = inject(AgentPersonaService);
+  private readonly layouts = inject(PanelLayoutService);
 
   readonly handlers: Readonly<Record<string, AgentHandler>> = {
     set_turn_order: (args) => this.setTurnOrder(args),
@@ -56,6 +58,23 @@ export class AgentTableTools {
       return { stamps: fits.slice(0, STAMPS_LISTED) };
     },
     send_stamp: (args) => this.sendStamp(args),
+    list_layouts: () => ({
+      layouts: this.layouts.keptLayouts().map((layout) => ({
+        name: layout.title,
+        panels: layout.panels.map((entry) => entry.panel),
+      })),
+    }),
+    offer_layout: (args) => {
+      const name = textArg(args, 'name').trim();
+      const layout = this.layouts.keptNamed(name);
+      if (!layout) throw new AgentToolError('not_found', `No layout named ${name} is kept here (see list_layouts).`);
+      const tab = this.read.tab(textArg(args, 'tab'));
+      // Marked as the AI's, as the chat tool marks the lines it sends.
+      if (!this.chat.asAiWords(() => this.layouts.offer(tab, layout))) {
+        throw new AgentToolError('not_allowed', `This seat may not speak in ${tab.name}.`);
+      }
+      return { offered: layout.title, panels: layout.panels.length, tab: tab.name };
+    },
   };
 
   private setTurnOrder(args: Readonly<Record<string, unknown>>): unknown {

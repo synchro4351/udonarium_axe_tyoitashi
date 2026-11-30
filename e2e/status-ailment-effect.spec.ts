@@ -39,7 +39,7 @@ test.describe('the effect of a state as it is put on a piece', () => {
     await asleep.dispatchEvent('click');
     await expect(asleep).not.toBeChecked();
 
-    await openPanel(page, '状態異常');
+    await openPanel(page, '状態とバフの登録');
     const asks = page.getByTestId('status-ailment-plant-effect');
     await expect(asks).not.toBeChecked();
     await asks.check();

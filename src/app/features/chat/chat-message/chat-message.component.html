@@ -284,6 +284,36 @@
         </span>
       </div>
     }
+    @if (layoutOffer(); as layout) {
+      <div
+        class="border-ui-border-panel bg-ui-elevated mt-1 inline-flex max-w-full flex-col gap-1 rounded-sm border border-solid px-2 py-1 align-top whitespace-normal"
+        data-testid="chat-message-layout-offer"
+      >
+        <span class="text-[0.9em] font-bold">{{
+          layout.title || ('feature.panelLayout.offer.untitled' | transloco)
+        }}</span>
+        <span class="flex flex-wrap gap-1">
+          @for (name of layout.names; track $index) {
+            <span class="border-ui-border-panel rounded-sm border border-solid px-1 text-[0.85em]">{{ name }}</span>
+          }
+        </span>
+        <span class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-testid="layout-offer-take" (click)="takeLayoutOffer()">
+            {{ 'feature.panelLayout.offer.take' | transloco }}
+          </button>
+          @if (canUndoLayout()) {
+            <button type="button" data-testid="layout-offer-undo" (click)="undoLayout()">
+              {{ 'feature.panelLayout.offer.undo' | transloco }}
+            </button>
+          }
+          @if (layoutTaken()) {
+            <span class="text-ui-dim text-[0.9em]" data-testid="layout-offer-taken">{{
+              'feature.panelLayout.offer.taken' | transloco
+            }}</span>
+          }
+        </span>
+      </div>
+    }
     @if (shownAttachments().length > 0) {
       @if (compact) {
         <span class="ml-1.5 inline-flex align-middle">

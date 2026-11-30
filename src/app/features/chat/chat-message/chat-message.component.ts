@@ -68,6 +68,8 @@ import { PresetSound, SoundEffect } from '@axe/domain/media/sound-effect';
 import { PeerCursor } from '@axe/domain/peer/peer-cursor';
 import { type ChatToolName, chatToolOf, menuCommandOf } from '@axe/domain/ui/menu-command';
 import { menuItemsOf } from '@axe/domain/ui/menu-layout';
+import { parsePanelLayout } from '@axe/domain/ui/panel-layout';
+import { panelLabelKey } from '@axe/domain/ui/room-panel';
 import { encodeVnEmote, vnBodyOf, vnEmoteOf } from '@axe/domain/visual-novel/vn-emote';
 import { vnEmoteLabels } from '@axe/domain/visual-novel/vn-emote-label';
 import { ChatBookmarkService } from '@axe/features/chat/chat-bookmark.service';
@@ -92,6 +94,7 @@ import { formatChatTickerMessage } from '@axe/features/chat/chat-ticker/chat-tic
 import { ChatTickerSelectionService } from '@axe/features/chat/chat-ticker-selection.service';
 import { StampPickerService } from '@axe/features/chat/stamp/stamp-picker.service';
 import { SystemAvatarMenuService } from '@axe/features/chat/system-avatar-menu.service';
+import { PanelLayoutService } from '@axe/features/panels/panel-layout.service';
 import { DiceRollStageComponent } from '@axe/ui/components/dice-roll-stage/dice-roll-stage.component';
 import { StampComponent } from '@axe/ui/components/stamp/stamp.component';
 import { roomStampViewSource, stampMarkup, stampViewOf } from '@axe/ui/components/stamp/stamp-view';
@@ -160,6 +163,7 @@ export class ChatMessageComponent {
   private readonly logClear = inject(ChatLogClearService);
   private readonly resetUndo = inject(ResetUndoService);
   private readonly hotbarOffers = inject(HotbarOfferService);
+  private readonly panelLayouts = inject(PanelLayoutService);
   private readonly pieceReset = inject(PieceResetService);
   private readonly clock = inject(ChatClockService);
   private readonly chatBookmarks = inject(ChatBookmarkService);
@@ -272,6 +276,32 @@ export class ChatMessageComponent {
 
   takeHotbarOffer(): void {
     this.hotbarTaken.show(this.hotbarOffers.take(this.chatMessageInput().hotbarOffer));
+  }
+
+  /** The layout of the room's panels the line hands round: its title and the names of its panels. */
+  protected readonly layoutOffer = computed(() => {
+    const message = this.chatMessageInput();
+    this.objectChange.versionOf(message.identifier)();
+    const layout = parsePanelLayout(message.layoutOffer);
+    if (!layout) return null;
+    return { title: layout.title, names: layout.panels.map((entry) => this.t(panelLabelKey(entry.panel))) };
+  });
+
+  /** Whether the reader's panels were stood as the line's layout a moment ago, said for a while beside the button. */
+  readonly layoutTaken = transientSignal<boolean | null>(null, 6000);
+
+  takeLayoutOffer(): void {
+    this.layoutTaken.show(this.panelLayouts.take(this.chatMessageInput().layoutOffer));
+  }
+
+  /** Whether the arrangement a layout replaced can be put back. */
+  protected canUndoLayout(): boolean {
+    return this.panelLayouts.canUndo();
+  }
+
+  undoLayout(): void {
+    this.panelLayouts.undo();
+    this.layoutTaken.show(null);
   }
 
   /** Whether the line is only emoji, for drawing it larger than ordinary chat text. */

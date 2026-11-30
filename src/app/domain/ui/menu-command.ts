@@ -260,6 +260,7 @@ export const MENU_COMMANDS: readonly MenuCommand[] = [
   panel('effectLibrary', 'auto_awesome', 'effectLibrary', 'feature.effect.title', { audience: 'playing' }),
   panel('battleCutIn', 'sports_martial_arts', 'battleCutIn', 'feature.battleCutIn.title'),
   panel('scenarioText', 'menu_book', 'scenarioText', 'feature.scenarioText.title', { audience: 'gameMaster' }),
+  panel('panelLayouts', 'dashboard_customize', 'panelLayouts', 'feature.panelLayout.title', { audience: 'gameMaster' }),
   panel('skin', 'palette', 'skin', 'app.fab.skin', { testId: 'seat-skin' }),
   panel('soundSettings', 'volume_up', 'soundSettings', 'app.fab.soundSettings', { testId: 'seat-sound-settings' }),
   panel('objectList', 'category', 'objectList', 'app.fab.objectList', { audience: 'gameMaster' }),

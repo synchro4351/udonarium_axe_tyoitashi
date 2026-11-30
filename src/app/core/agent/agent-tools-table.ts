@@ -61,4 +61,23 @@ export const TABLE_AGENT_TOOLS: readonly AgentToolDefinition[] = [
       'Send a stamp into chat as a line of its own, as this seat. Name it by id or by name (see list_stamps).',
     input: input({ stamp: { type: 'string', minLength: 1 }, tab: TAB }, ['stamp']),
   },
+  {
+    name: 'list_layouts',
+    title: 'List the layouts kept',
+    access: 'read',
+    description:
+      "List the layouts of the room's panels this browser keeps, by name, with the panels each opens. " +
+      'A layout says which panels stand where on a screen; offer_layout hands one round.',
+    input: input({}),
+  },
+  {
+    name: 'offer_layout',
+    title: 'Hand a layout round',
+    access: 'gm',
+    description:
+      'Hand a layout kept in this browser round the chat (see list_layouts), for each player to stand their panels as it ' +
+      'lays them out with a press, rather than being told where to find each panel. Nothing changes on a screen ' +
+      'until its reader presses it.',
+    input: input({ name: { type: 'string', minLength: 1 }, tab: TAB }, ['name']),
+  },
 ];

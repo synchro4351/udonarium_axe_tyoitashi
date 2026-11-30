@@ -75,6 +75,7 @@ const FEATURE_DEPENDENCIES: Record<string, readonly string[]> = {
   lobby: ['moderation', 'room-archive'],
   'map-editor': ['tabletop'],
   mobile: ['chat'],
+  'panel-layout': [],
   panels: [],
   menu: [],
   media: ['moderation'],

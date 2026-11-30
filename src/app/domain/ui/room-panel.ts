@@ -35,6 +35,7 @@ export const ROOM_PANELS = [
   'soundSettings',
   'menuEditor',
   'aiLink',
+  'panelLayouts',
   'aiGm',
 ] as const;
 
@@ -110,6 +111,7 @@ const LABEL_KEYS: Record<CharacterPanelName | StandingRoomPanelName, string> = {
   soundSettings: 'common.panel.soundSettings',
   menuEditor: 'feature.menuEditor.title',
   aiLink: 'feature.aiLink.title',
+  panelLayouts: 'feature.panelLayout.title',
 };
 
 /** Anything unknown reads as the chat palette, which is where a panel slot starts. */
