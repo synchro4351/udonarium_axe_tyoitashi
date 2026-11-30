@@ -10,20 +10,11 @@ function input(properties: Record<string, AgentSchema>, required: readonly strin
   return { type: 'object', properties, required, additionalProperties: false };
 }
 
-const SEATS: AgentSchema = {
-  type: 'array',
-  description: "Seats' names. Leave out for everyone in the room, this seat included.",
-  items: { type: 'string', minLength: 1 },
-  maxItems: 30,
-};
-
 const TAB: AgentSchema = {
   type: 'string',
   description: 'The chat tab, by name or id. Leave out for the tab this seat has open.',
   minLength: 1,
 };
-
-const ORDER: AgentSchema = { type: 'string', enum: ['ascending', 'descending'] };
 
 export const TABLE_AGENT_TOOLS: readonly AgentToolDefinition[] = [
   {
@@ -48,61 +39,6 @@ export const TABLE_AGENT_TOOLS: readonly AgentToolDefinition[] = [
       },
       ['pieces']
     ),
-  },
-  {
-    name: 'set_inventory_order',
-    title: 'Sort the inventory',
-    access: 'write',
-    description:
-      "Sort the room's inventory, and with it the turn order, by a sheet item (such as イニシアティブ), and break ties " +
-      'by a second. An empty item sorts by when the pieces were made. Shared with the whole room.',
-    input: input(
-      {
-        by: { type: 'string', description: 'The sheet item to sort by, or empty.', maxLength: 40 },
-        order: ORDER,
-        then_by: { type: 'string', description: 'The item that breaks ties, or empty.', maxLength: 40 },
-        then_order: ORDER,
-      },
-      ['by', 'order']
-    ),
-  },
-  {
-    name: 'set_alarm',
-    title: 'Set an alarm',
-    access: 'write',
-    description:
-      'Start a countdown alarm for the seats named, or everyone, as the alarm menu does, and say so in chat. ' +
-      'It rings and pops up for them when the time is up.',
-    input: input(
-      {
-        seconds: { type: 'integer', minimum: 1, maximum: 3600 },
-        title: { type: 'string', maxLength: 100 },
-        to: SEATS,
-        sound: { type: 'boolean', description: 'Ring when the time is up. On where left out.' },
-        popup: { type: 'boolean', description: 'Pop up when the time is up. On where left out.' },
-      },
-      ['seconds']
-    ),
-  },
-  {
-    name: 'start_vote',
-    title: 'Start a vote',
-    access: 'write',
-    description:
-      'Start a vote with the choices given for the seats named, or everyone, or a roll call asking each to say they ' +
-      'are ready, as the vote menu does. A secret vote shows the answers only when it closes.',
-    input: input({
-      title: { type: 'string', maxLength: 100 },
-      choices: {
-        type: 'array',
-        description: 'The choices. Leave out for a roll call.',
-        items: { type: 'string', minLength: 1, maxLength: 40 },
-        maxItems: 10,
-      },
-      to: SEATS,
-      secret: { type: 'boolean' },
-      tab: TAB,
-    }),
   },
   {
     name: 'list_stamps',

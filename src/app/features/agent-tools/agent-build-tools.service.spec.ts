@@ -8,7 +8,6 @@ import { PeerCursor } from '@axe/domain/peer/peer-cursor';
 import { PeerRole } from '@axe/domain/peer/peer-role';
 import { GameTable } from '@axe/domain/tabletop/game-table';
 import { TableSelecter } from '@axe/domain/tabletop/table-selecter';
-import { TextNote } from '@axe/domain/tabletop/text-note';
 import { AgentBuildTools } from '@axe/features/agent-tools/agent-build-tools.service';
 import { TEST_PROVIDERS } from '@axe/testing/test-providers';
 
@@ -74,34 +73,6 @@ describe('AgentBuildTools', () => {
     expect(table.masks.map((mask) => mask.name).sort()).toEqual(['霧 3-1', '霧 4-1']);
   });
 
-  it('puts a note on the table, formatted, and adds lines to it', async () => {
-    await call('place_note', { title: '手がかり', text: '# 分かったこと', col: 2, row: 2, formatted: true });
-    const note = ObjectStore.instance.getObjects<TextNote>(TextNote)[0];
-    expect(note.title).toBe('手がかり');
-    expect(note.isFormatted).toBe(true);
-    expect(note.disclosureMode).toBe('all');
-
-    await call('edit_note', { note: '手がかり', append: '- 鍵は井戸の底' });
-
-    expect(note.text).toBe('# 分かったこと\n- 鍵は井戸の底');
-    const listed = (await call('list_notes'))['notes'] as { title: string }[];
-    expect(listed.map((one) => one.title)).toEqual(['手がかり']);
-  });
-
-  it('keeps a note back to the game master only when asked to', async () => {
-    await call('place_note', { title: '秘密', text: '黒幕は村長', hidden: true });
-
-    expect(ObjectStore.instance.getObjects<TextNote>(TextNote)[0].disclosureMode).toBe('gm');
-  });
-
-  it('makes a table of the size asked, not switched to', async () => {
-    const result = await call('create_table', { name: '洞窟', width: 30, height: 12 });
-
-    const made = ObjectStore.instance.get<GameTable>((result['table'] as { id: string }).id)!;
-    expect([made.name, made.width, made.height]).toEqual(['洞窟', 30, 12]);
-    expect(TableSelecter.instance.viewTableIdentifier).toBe(table.identifier);
-  });
-
   it('scratches squares of a mask open and covers them again, leaving the mask', async () => {
     await call('place_masks', { col: 1, row: 1, width: 4, height: 4, size: 4, name: '霧' });
     const mask = table.masks[0];
@@ -114,26 +85,6 @@ describe('AgentBuildTools', () => {
     expect(table.masks).toHaveLength(1);
   });
 
-  it('lays masks on a table not in view when one is named', async () => {
-    const cave = (await call('create_table', { name: '洞窟', width: 10, height: 10 }))['table'] as { id: string };
-
-    await call('place_masks', { col: 1, row: 1, width: 2, height: 1, table: '洞窟' });
-
-    expect(ObjectStore.instance.get<GameTable>(cave.id)!.masks).toHaveLength(2);
-    expect(table.masks).toHaveLength(0);
-  });
-
-  it('throws away a table not in view, but not the one in view', async () => {
-    const cave = (await call('create_table', { name: '洞窟', width: 10, height: 10 }))['table'] as { id: string };
-
-    await expect(call('remove_table', { table: table.name || table.identifier })).rejects.toBeInstanceOf(
-      AgentToolError
-    );
-    await call('remove_table', { table: '洞窟' });
-
-    expect(ObjectStore.instance.get(cave.id)).toBeNull();
-  });
-
   it('turns a piece and lays it down', async () => {
     const piece = GameCharacter.create('ゴブリン', 1, '');
     piece.location.name = 'table';
@@ -144,15 +95,5 @@ describe('AgentBuildTools', () => {
       lying: true,
     });
     expect(piece.roll).toBe(90);
-  });
-
-  it('lets everyone read a note, or keeps it back', async () => {
-    await call('place_note', { title: '手がかり', text: '井戸', hidden: true });
-    const note = ObjectStore.instance.getObjects<TextNote>(TextNote)[0];
-
-    await call('set_note_visibility', { note: '手がかり', visible: true });
-    expect(note.disclosureMode).toBe('all');
-    await call('set_note_visibility', { note: '手がかり', visible: false });
-    expect(note.disclosureMode).toBe('gm');
   });
 });

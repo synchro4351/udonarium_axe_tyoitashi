@@ -8,14 +8,9 @@ import { RolePermissionService } from '@axe/application/permission/role-permissi
 import { TabletopService } from '@axe/application/tabletop/tabletop.service';
 import { TabletopActionService } from '@axe/application/tabletop/tabletop-action.service';
 import { AgentToolError } from '@axe/core/agent/agent-error';
-import { ImageFile } from '@axe/core/storage/image-file';
 import { ObjectStore } from '@axe/core/sync/object-store';
-import { CardStack } from '@axe/domain/card/card-stack';
-import { DisclosureMode } from '@axe/domain/disclosure/disclosure';
-import { ImageTag } from '@axe/domain/media/image-tag';
 import { GameTable } from '@axe/domain/tabletop/game-table';
 import { GameTableMask } from '@axe/domain/tabletop/game-table-mask';
-import { TextNote } from '@axe/domain/tabletop/text-note';
 import { findOne, numberArg, textArg } from '@axe/features/agent-tools/agent-lookup';
 import { AgentReadTools } from '@axe/features/agent-tools/agent-read-tools.service';
 
@@ -39,25 +34,10 @@ export class AgentBuildTools {
   private readonly views = inject(AgentViews);
 
   readonly handlers: Readonly<Record<string, AgentHandler>> = {
-    create_table: (args) => this.createTable(args),
     place_masks: (args) => this.placeMasks(args),
     remove_masks: (args) => this.removeMasks(args),
-    list_notes: () => ({ notes: this.notes().map((note) => this.noteView(note)) }),
-    place_note: (args) => this.placeNote(args),
-    edit_note: (args) => this.editNote(args),
     scratch_masks: (args) => this.scratchMasks(args),
-    remove_table: (args) => this.removeTable(args),
-    remove_deck: (args) => this.removeDeck(args),
     turn_piece: (args) => this.turnPiece(args),
-    set_note_visibility: (args) => {
-      const note = this.note(textArg(args, 'note'));
-      if (!this.disclosure.canEdit(note)) {
-        throw new AgentToolError('not_allowed', `This seat may not change who reads ${note.title}.`);
-      }
-      note.disclosureMode = args['visible'] === true ? DisclosureMode.All : DisclosureMode.GameMaster;
-      note.update();
-      return this.noteView(note);
-    },
   };
 
   /** A table by name or id, or the one in view where none is named. */
@@ -106,30 +86,6 @@ export class AgentBuildTools {
     return { changed };
   }
 
-  private removeTable(args: Readonly<Record<string, unknown>>): unknown {
-    const table = this.tableOf(args);
-    if (table === this.tabletop.currentTable) {
-      throw new AgentToolError('invalid_input', 'The table in view cannot be thrown away; switch to another first.');
-    }
-    const name = table.name;
-    table.destroy();
-    return { removed: name };
-  }
-
-  private removeDeck(args: Readonly<Record<string, unknown>>): unknown {
-    const deck = findOne(
-      this.objectStore.getObjects<CardStack>(CardStack).filter((stack) => stack.location.name === 'table'),
-      textArg(args, 'deck'),
-      (stack) => stack.identifier,
-      (stack) => stack.name,
-      'deck'
-    );
-    const name = deck.name;
-    const count = deck.cards.length;
-    deck.destroy();
-    return { removed: name, cards: count };
-  }
-
   private turnPiece(args: Readonly<Record<string, unknown>>): unknown {
     const piece = this.read.piece(textArg(args, 'piece'));
     if (!this.views.sheetOpen(piece)) {
@@ -139,19 +95,6 @@ export class AgentBuildTools {
     if (typeof args['lying'] === 'boolean') piece.roll = args['lying'] ? 90 : 0;
     piece.update();
     return { piece: this.views.nameOf(piece), facing: piece.rotate, lying: piece.roll !== 0 };
-  }
-
-  private createTable(args: Readonly<Record<string, unknown>>): unknown {
-    const table = new GameTable();
-    table.name = textArg(args, 'name').trim();
-    table.width = Math.floor(numberArg(args, 'width', 20));
-    table.height = Math.floor(numberArg(args, 'height', 15));
-    table.gridShow = args['grid'] !== false;
-    table.imageIdentifier = textArg(args, 'image').trim()
-      ? this.image(textArg(args, 'image')).identifier
-      : ImageFile.Empty.identifier;
-    table.initialize();
-    return { table: { id: table.identifier, name: table.name, width: table.width, height: table.height } };
   }
 
   private placeMasks(args: Readonly<Record<string, unknown>>): unknown {
@@ -206,69 +149,5 @@ export class AgentBuildTools {
     });
     for (const mask of masks) mask.destroy();
     return { removed: masks.length };
-  }
-
-  private notes(): TextNote[] {
-    return this.objectStore
-      .getObjects<TextNote>(TextNote)
-      .filter((note) => note.location.name === 'table' && this.disclosure.canView(note));
-  }
-
-  private note(reference: string): TextNote {
-    return findOne(
-      this.notes(),
-      reference,
-      (note) => note.identifier,
-      (note) => note.title,
-      'note'
-    );
-  }
-
-  private noteView(note: TextNote): unknown {
-    return { id: note.identifier, title: note.title, text: note.text, formatted: note.isFormatted };
-  }
-
-  private placeNote(args: Readonly<Record<string, unknown>>): unknown {
-    const grid = this.tabletop.gridSize();
-    const point = {
-      x: (numberArg(args, 'col', 1) - 1) * grid,
-      y: (numberArg(args, 'row', 1) - 1) * grid,
-      z: 0,
-    };
-    const note = this.actions.createTextNote(point);
-    this.writeCommon(note, 'title', textArg(args, 'title').trim());
-    note.text = textArg(args, 'text');
-    if (typeof args['width'] === 'number') this.writeCommon(note, 'width', Math.floor(args['width']));
-    if (typeof args['height'] === 'number') this.writeCommon(note, 'height', Math.floor(args['height']));
-    if (args['formatted'] === true) note.isFormatted = true;
-    // A note the AI puts is for the table to read, unless it is asked to keep it back.
-    if (args['hidden'] !== true) note.disclosureMode = DisclosureMode.All;
-    note.update();
-    return this.noteView(note);
-  }
-
-  private editNote(args: Readonly<Record<string, unknown>>): unknown {
-    const note = this.note(textArg(args, 'note'));
-    if (typeof args['title'] === 'string') this.writeCommon(note, 'title', args['title'].trim());
-    if (typeof args['text'] === 'string') note.text = args['text'];
-    if (typeof args['append'] === 'string') note.text = note.text ? `${note.text}\n${args['append']}` : args['append'];
-    return this.noteView(note);
-  }
-
-  private writeCommon(note: TextNote, name: string, value: string | number): void {
-    const element = note.commonDataElement?.getFirstElementByName(name);
-    if (element) element.value = value;
-  }
-
-  private image(reference: string): ImageFile {
-    // The pictures this seat may pick, as list_assets lists them.
-    const images = ImageTag.searchImages([], this.tagLock.sight());
-    return findOne(
-      images,
-      reference,
-      (image) => image.identifier,
-      (image) => image.name,
-      'picture'
-    );
   }
 }

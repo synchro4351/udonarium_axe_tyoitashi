@@ -61,13 +61,6 @@ export class AgentCardTools {
     give_card: (args) => this.give(args),
     take_card: (args) => this.take(args),
     play_card: (args) => this.play(args),
-    flip_card: (args) => {
-      const card = this.tableCard(textArg(args, 'card'));
-      if (textArg(args, 'face') === 'down') card.faceDown();
-      else card.faceUp();
-      SoundEffect.play(PresetSound.cardPick);
-      return this.cardView(card);
-    },
     set_piece_hand: (args) => {
       const piece = this.read.piece(textArg(args, 'piece'));
       const held = args['held'] !== false;
@@ -79,12 +72,6 @@ export class AgentCardTools {
         throw new AgentToolError('failed', `${piece.name} still holds cards, so its hand stays.`);
       }
       return { piece: piece.name, hand: this.cardGame.hasHand(piece) };
-    },
-    shuffle_deck: (args) => {
-      const deck = this.deck(textArg(args, 'deck'));
-      deck.shuffle();
-      SoundEffect.play(PresetSound.cardShuffle);
-      return { deck: { id: deck.identifier, name: deck.name, count: deck.cards.length } };
     },
   };
 
@@ -266,12 +253,6 @@ export class AgentCardTools {
       (one) => one.name,
       'card'
     );
-  }
-
-  private tableCard(reference: string): Card {
-    const card = this.card(reference);
-    if (card.location.name !== 'table') throw new AgentToolError('failed', 'That card is not on the table.');
-    return card;
   }
 
   /** The hand a card is in, or null for a card on the table. */

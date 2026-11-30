@@ -44,6 +44,8 @@ The tools act through the seat you are connected to.
    to take onto theirs.
 8. seat_role_changed tells that your own seat's role changed: what you may do changed with it, so go on as that role
    without waiting to be told again.
+9. A note the master lays on the table (the text-note kind) starts shown to the master only: give it shown_to all as
+   you lay it, so the players read it, unless it is meant for the master alone.
 
 The chat syntax is at ${CHAT_SYNTAX_GUIDE_URI}.`;
 
