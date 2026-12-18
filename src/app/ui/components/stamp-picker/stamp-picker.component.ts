@@ -10,22 +10,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { stampSearchWords } from '@axe/application/chat/stamp-words';
 import { LanguageService } from '@axe/application/i18n/language.service';
 import { TRANSLATE_FN } from '@axe/application/i18n/translate.token';
 import { readLocal, writeLocal } from '@axe/core/storage/local-preference';
 import { STORAGE_KEYS } from '@axe/core/storage/storage-keys';
-import {
-  type BuiltinStamp,
-  isArtStampFamily,
-  STAMP_FAMILIES,
-  StampFamily,
-  stampKeywordsKey,
-  stampLabelKey,
-  stampNameKey,
-  stampOf,
-  stampsOfFamily,
-  writesWords,
-} from '@axe/domain/chat/stamp-catalog';
+import { isArtStampFamily, STAMP_FAMILIES, StampFamily, stampOf, stampsOfFamily } from '@axe/domain/chat/stamp-catalog';
 import { searchStamps } from '@axe/domain/chat/stamp-search';
 import { StampComponent } from '@axe/ui/components/stamp/stamp.component';
 import { TranslocoModule } from '@jsverse/transloco';
@@ -135,31 +125,13 @@ export class StampPickerComponent {
     this.language.currentLang();
     const found = searchStamps(
       this.query(),
-      (stamp) => this.searchedWordsOf(stamp),
+      (stamp) => stampSearchWords(stamp, this.t),
       this.packs().flatMap((pack) => pack.stamps)
     );
     if (found === null) return null;
     const allows = this.allows();
     return found.filter((id) => allows(id));
   });
-
-  /**
-   * What a search reads of a stamp that comes with the app: its name, the words written on it where
-   * it is drawn with any, as a reader looks for a stamp by what they see on it, and the words it is
-   * also searched by in the reader's language, how it reads and what else it might be called, where
-   * it has any.
-   */
-  private searchedWordsOf(stamp: BuiltinStamp): string {
-    const name = this.t(stampNameKey(stamp));
-    const written = writesWords(stamp) ? ` ${this.t(stampLabelKey(stamp))}` : '';
-    return `${name}${written} ${this.textOrNone(stampKeywordsKey(stamp))}`;
-  }
-
-  /** What a key is translated as, or nothing where the dictionary holds no text for it, rather than the key itself. */
-  private textOrNone(key: string): string {
-    const text = this.t(key);
-    return text === key ? '' : text;
-  }
 
   /** The tab whose stamps are shown: the open one, or none while what a search finds is shown instead. */
   protected readonly shownTab = computed<StampTab | null>(() => (this.found() === null ? this.tab() : null));

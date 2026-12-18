@@ -13,7 +13,7 @@ import {
   leaningPiecesKeepingNotation,
   leaningPiecesOf,
 } from '@axe/domain/chat/chat-decoration';
-import { RUBY_NOTATION, rubyRunsOf } from '@axe/domain/chat/chat-ruby-notation';
+import { RUBY_NOTATION, rubyMarkupOfLine, rubyOf, rubyRunsOf } from '@axe/domain/chat/chat-ruby-notation';
 import { inlineStampSites } from '@axe/domain/chat/inline-stamp';
 import { stampOf } from '@axe/domain/chat/stamp-catalog';
 
@@ -54,14 +54,7 @@ function unescapeHtml(html: string): string {
  * Expects text that has already been escaped.
  */
 export function applyRubyMarkup(escapedHtml: string): string {
-  return escapedHtml
-    .replace(RUBY_NOTATION, (_, base: string, reading: string) => {
-      const runs = rubyRunsOf(unescapeHtml(base), unescapeHtml(reading))
-        .map((run) => `<rb>${escapeHtml(run.base)}</rb><rt>${escapeHtml(run.reading)}</rt>`)
-        .join('');
-      return `<ruby class="chat-ruby">${runs}</ruby>`;
-    })
-    .replace(ESCAPED_SPACE, ' ');
+  return rubyMarkupOfLine(unescapeHtml(escapedHtml), escapeHtml).replace(ESCAPED_SPACE, ' ');
 }
 
 /** A run of a line: plain text, or text with a reading written over it, and what it is drawn with. */
@@ -122,7 +115,7 @@ function rubyPartsOf(text: string, decoration: ChatDecoration | null): RubyPart[
   let at = 0;
   for (const match of text.matchAll(RUBY_NOTATION)) {
     plain(at, match.index);
-    for (const run of rubyRunsOf(match[1], match[2])) {
+    for (const run of rubyRunsOf(rubyOf(match).base, rubyOf(match).reading)) {
       parts.push({
         text: run.base.replace(ESCAPED_SPACE, ' '),
         reading: run.reading.replace(ESCAPED_SPACE, ' '),

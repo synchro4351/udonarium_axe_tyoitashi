@@ -8,7 +8,7 @@ import {
   formatLogDate,
   formatLogTime,
 } from '@axe/domain/chat/chat-log-rich';
-import { readingOf, RUBY_NOTATION } from '@axe/domain/chat/chat-ruby-notation';
+import { RUBY_NOTATION, rubyAsText } from '@axe/domain/chat/chat-ruby-notation';
 import { vnBodyOf } from '@axe/domain/visual-novel/vn-emote';
 
 const INDENT = '    ';
@@ -123,6 +123,6 @@ function referenceText(
 
 /** Ruby as plain text: the reading in brackets after its word, or the word alone for a reader who hides ruby. */
 function withRubyInBrackets(text: string, options: ChatLogRenderOptions): string {
-  if (options.ruby?.show === 'hidden') return text.replace(RUBY_NOTATION, '$1');
-  return text.replace(RUBY_NOTATION, (_, base: string, reading: string) => `${base}（${readingOf(reading)}）`);
+  if (options.ruby?.show === 'hidden') return text.replace(RUBY_NOTATION, '$1$3');
+  return text.replace(RUBY_NOTATION, rubyAsText);
 }

@@ -2,7 +2,14 @@ import { TranslateFn } from '@axe/application/i18n/translate.token';
 import { ImageStorage } from '@axe/core/storage/image-storage';
 import { withoutExtension } from '@axe/core/util/file-name';
 import { keptFromDecoration } from '@axe/domain/chat/chat-decoration';
-import { stampLabelKey, stampNameKey, stampOf, writesWords } from '@axe/domain/chat/stamp-catalog';
+import {
+  type BuiltinStamp,
+  stampKeywordsKey,
+  stampLabelKey,
+  stampNameKey,
+  stampOf,
+  writesWords,
+} from '@axe/domain/chat/stamp-catalog';
 
 /**
  * What a stamp is called where it is written out rather than drawn: the words written on it, the
@@ -36,4 +43,12 @@ export function stampWords(
 ): string {
   const label = stampLabel(stampId, t, nameInSet);
   return label.length > 0 ? keptFromDecoration(t('ui.stamp.standIn', { words: label })) : '';
+}
+
+/** Search the same translated words in the picker and the linked seat's tools. */
+export function stampSearchWords(stamp: BuiltinStamp, t: TranslateFn): string {
+  const key = stampKeywordsKey(stamp);
+  const keywords = t(key);
+  const written = writesWords(stamp) ? ' ' + t(stampLabelKey(stamp)) : '';
+  return t(stampNameKey(stamp)) + written + ' ' + (keywords === key ? '' : keywords);
 }

@@ -1,6 +1,12 @@
 import { readingOf, rubyMarkupOfLine, rubyRunsOf } from '@axe/domain/chat/chat-ruby-notation';
 
 describe('the ruby notation', () => {
+  it('reads compact ruby beside traditional ruby and leaves comparisons alone', () => {
+    const render = (text: string) => rubyMarkupOfLine(text, (value) => value);
+    expect(render('|漢字<かんじ> ｜山《やま》')).toBe(render('|漢字《かんじ》 ｜山《やま》'));
+    for (const raw of ['|a < b > c', '|a< >', '|a<>', '|a<b|c>', '|a<b\nc>', '|a<b》']) expect(render(raw)).toBe(raw);
+  });
+
   it('writes a reading over the whole word, as group ruby', () => {
     expect(rubyRunsOf('明日', 'あした')).toEqual([{ base: '明日', reading: 'あした' }]);
   });

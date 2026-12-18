@@ -10,7 +10,7 @@ import {
 import { paletteVariableSite } from '@axe/domain/chat/chat-palette';
 import { type PortraitCommand, portraitCommandSite } from '@axe/domain/chat/chat-portrait-command';
 import { referenceSites } from '@axe/domain/chat/chat-reference';
-import { RUBY_NOTATION } from '@axe/domain/chat/chat-ruby-notation';
+import { RUBY_NOTATION, rubyOf } from '@axe/domain/chat/chat-ruby-notation';
 import { inlineStampSites } from '@axe/domain/chat/inline-stamp';
 import { isPaletteTabLine } from '@axe/domain/chat/palette-rows';
 import { effectTokenSites, isWholeTokenName } from '@axe/domain/effect/effect-chat-token';
@@ -174,7 +174,7 @@ function parseMessage(message: string, options: ChatRichParseOptions): PlacedLin
   }
   for (const ruby of message.matchAll(RUBY_NOTATION)) {
     const raw = ruby[0];
-    take(ruby.index, ruby.index + raw.length, { kind: 'ruby', base: ruby[1], reading: ruby[2], raw });
+    take(ruby.index, ruby.index + raw.length, { kind: 'ruby', ...rubyOf(ruby), raw });
   }
   for (const site of referenceSites(message)) {
     const raw = message.slice(site.from, site.to);

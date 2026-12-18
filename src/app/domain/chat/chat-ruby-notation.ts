@@ -1,13 +1,23 @@
 import { toGraphemes } from '@axe/core/util/graphemes';
 
 /**
- * The ruby notation of the chat, `|word《reading》` with a half- or full-width bar: the word as the
- * first group, the reading written over it as the second.
+ * The ruby notation of the chat, `|word《reading》` with a half- or full-width bar: or the compact form
+ * with angle brackets. Keep the original two captures first for the traditional form.
  *
  * It is global, for `replace` and `matchAll`, which start from the beginning of a line whatever an
  * earlier search left behind.
  */
-export const RUBY_NOTATION = /[|｜]([^|｜\s]+?)《(.+?)》/g;
+export const RUBY_NOTATION =
+  /[|｜](?:([^|｜\s]+?)《(.+?)》|([^|｜\s<>]+)<(?=[^\S\r\n\u2028\u2029]*[^\s<>|｜])([^|｜<>\r\n\u2028\u2029]+)>)/g;
+
+/** Read either pair of captures, preserving offsets in the original line. */
+export function rubyOf(match: RegExpMatchArray): RubyRun {
+  return { base: match[1] ?? match[3], reading: match[2] ?? match[4] };
+}
+
+export function rubyAsText(_: string, word: string, kana: string, shortWord: string, shortKana: string): string {
+  return (word ?? shortWord) + '（' + readingOf(kana ?? shortKana) + '）';
+}
 
 /** What splits a reading into one for each letter of its word: a half- or full-width bar. */
 const READING_SEPARATOR = /[|｜]/;
@@ -47,7 +57,7 @@ export function rubyMarkupOfLine(text: string, escape: (text: string) => string)
   let at = 0;
   for (const match of text.matchAll(RUBY_NOTATION)) {
     html += escape(text.slice(at, match.index));
-    const runs = rubyRunsOf(match[1], match[2])
+    const runs = rubyRunsOf(rubyOf(match).base, rubyOf(match).reading)
       .map((run) => `<rb>${escape(run.base)}</rb><rt>${escape(run.reading)}</rt>`)
       .join('');
     html += `<ruby class="chat-ruby">${runs}</ruby>`;

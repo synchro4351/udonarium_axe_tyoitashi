@@ -8,10 +8,10 @@
  */
 
 import type { ChatTagLanguage } from '@axe/domain/chat/chat-decoration';
-import { RUBY_NOTATION } from '@axe/domain/chat/chat-ruby-notation';
+import { RUBY_NOTATION, rubyOf } from '@axe/domain/chat/chat-ruby-notation';
 
 /**
- * A ruby, or a token with its name as the third group.
+ * A ruby, or a token with its name as the fifth group.
  *
  * Both are read from the left in one pass, so a reading is taken up by its ruby before it
  * could be read as a token.
@@ -97,7 +97,7 @@ export interface EffectTokenSite {
 export function effectTokenSites(text: string): EffectTokenSite[] {
   const sites: EffectTokenSite[] = [];
   for (const matched of text.matchAll(RUBY_OR_TOKEN)) {
-    const token = matched[3];
+    const token = matched[5];
     if (token === undefined) continue;
     const name = token.trim();
     const motion = motionOfChatTokenName(name);
@@ -143,9 +143,9 @@ export function chatNotationEnding(text: string): EndingChatNotation | null {
   let last: RegExpExecArray | undefined;
   for (const matched of text.matchAll(RUBY_OR_TOKEN)) last = matched;
   if (!last || last.index + last[0].length !== text.length) return null;
-  return last[3] === undefined
-    ? { kind: 'ruby', from: last.index, base: last[1], reading: last[2] }
-    : { kind: 'token', from: last.index, name: last[3].trim() };
+  return last[5] === undefined
+    ? { kind: 'ruby', from: last.index, ...rubyOf(last) }
+    : { kind: 'token', from: last.index, name: last[5].trim() };
 }
 
 /**
@@ -170,7 +170,9 @@ export function hasBattleChatToken(text: string): boolean {
 /** Takes every effect token out of a line, leaving its rubies as they are. */
 export function stripEffectChatTokens(text: string): string {
   return text
-    .replace(RUBY_OR_TOKEN, (matched, _word, _reading, token) => (token === undefined ? matched : ''))
+    .replace(RUBY_OR_TOKEN, (matched, _word, _reading, _shortWord, _shortReading, token) =>
+      token === undefined ? matched : ''
+    )
     .replace(/[\s\u3000]{2,}/g, ' ')
     .trim();
 }

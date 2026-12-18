@@ -21,6 +21,11 @@ describe('decorate-chat-text', () => {
   });
 
   describe('applyRubyMarkup', () => {
+    it('reads escaped angle brackets without turning literal markup into HTML', () => {
+      expect(applyRubyMarkup(escapeHtml('|山<やま> <img>'))).toBe(applyRubyMarkup(escapeHtml('|山《やま》 <img>')));
+      expect(applyRubyMarkup(escapeHtml('|山<やま> <img>'))).toContain('&lt;img&gt;');
+    });
+
     it('turns the ruby notation into a ruby element', () => {
       const result = applyRubyMarkup('|漢字《かんじ》');
       expect(result).toBe('<ruby class="chat-ruby"><rb>漢字</rb><rt>かんじ</rt></ruby>');

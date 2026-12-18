@@ -15,7 +15,7 @@ import {
 import { aimMarkSites, paletteVariableSite } from '@axe/domain/chat/chat-palette';
 import { type PortraitCommand, portraitCommandSite } from '@axe/domain/chat/chat-portrait-command';
 import { CHARACTER_REFERENCE, type ReferenceSite, referenceSites } from '@axe/domain/chat/chat-reference';
-import { RUBY_NOTATION } from '@axe/domain/chat/chat-ruby-notation';
+import { RUBY_NOTATION, rubyOf } from '@axe/domain/chat/chat-ruby-notation';
 import { inlineStampSites } from '@axe/domain/chat/inline-stamp';
 import { isPaletteTabLine } from '@axe/domain/chat/palette-rows';
 import { lexDiceCommand } from '@axe/domain/chat-syntax/dice-command-lexer';
@@ -449,7 +449,7 @@ function scanStamps(message: string, at: At, spans: SyntaxSpan[]): void {
 function scanRuby(message: string, at: At, spans: SyntaxSpan[]): void {
   for (const ruby of message.matchAll(RUBY_NOTATION)) {
     const from = ruby.index;
-    const baseTo = from + 1 + ruby[1].length;
+    const baseTo = from + 1 + rubyOf(ruby).base.length;
     const to = from + ruby[0].length;
     spans.push({
       kind: 'ruby',
