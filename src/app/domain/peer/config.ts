@@ -93,6 +93,9 @@ export class Config extends withRuleAnswers() implements InnerXml {
   @SyncVar('_turnTick') private _turnTick: string = '';
   @SyncVar('_resourceSliderDefault') private _resourceSliderDefault: string = '';
   @SyncVar('_pieceGaugeNames') private _pieceGaugeNames: string = '';
+  @SyncVar('_handDrawForbidden') private _handDrawForbidden!: string;
+  @SyncVar('_handGiveForbidden') private _handGiveForbidden!: string;
+  @SyncVar('_allowPlayerCardEdit') private _allowPlayerCardEdit!: string;
   @SyncVar('_handReveal') private _handReveal: string = '';
 
   // What the room keeps its players and guests to. None has a starting value, so a room that never
@@ -549,6 +552,24 @@ export class Config extends withRuleAnswers() implements InnerXml {
    * version that knows nothing of it, and for a word some other version wrote that this one does not
    * know. That way is kept as nothing written, which every version reads alike.
    */
+  get allowsHandDraw(): boolean {
+    return this._handDrawForbidden !== '1';
+  }
+  set allowsHandDraw(allowed: boolean) {
+    this._handDrawForbidden = !allowed ? '1' : '';
+  }
+  get allowsHandGive(): boolean {
+    return this._handGiveForbidden !== '1';
+  }
+  set allowsHandGive(allowed: boolean) {
+    this._handGiveForbidden = !allowed ? '1' : '';
+  }
+  get allowPlayerCardEdit(): boolean {
+    return this._allowPlayerCardEdit === '1';
+  }
+  set allowPlayerCardEdit(allowed: boolean) {
+    this._allowPlayerCardEdit = allowed ? '1' : '';
+  }
   get handReveal(): HandReveal {
     return asHandReveal(this._handReveal);
   }
@@ -779,7 +800,15 @@ export class Config extends withRuleAnswers() implements InnerXml {
 }
 
 /** The attributes a room keeps its play limits in (see `PlayLimits`). */
-const PLAY_LIMIT_ATTRIBUTES = ['_plOwnPiecesOnly', '_boardByMaster', '_plMakesNothing', '_guestReactions'] as const;
+const PLAY_LIMIT_ATTRIBUTES = [
+  '_plOwnPiecesOnly',
+  '_boardByMaster',
+  '_plMakesNothing',
+  '_guestReactions',
+  '_handDrawForbidden',
+  '_handGiveForbidden',
+  '_allowPlayerCardEdit',
+] as const;
 
 /** Writes into the settings read in each play limit the room has that they say nothing of. */
 function keepUnsaidPlayLimits(standing: ObjectContext['syncData'], loaded: ObjectContext['syncData']): void {

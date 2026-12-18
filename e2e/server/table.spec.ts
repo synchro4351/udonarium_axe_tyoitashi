@@ -1,5 +1,6 @@
 import { Page } from '@playwright/test';
 
+import { NEW_CHARACTER, putCardInCharacterHand } from '../card-hand-helpers';
 import {
   markTarget,
   openPanel,
@@ -167,6 +168,80 @@ test.describe('the table on the room server', () => {
 
     await expect(gm.page.locator('card')).toHaveCount(1, { timeout: 10_000 });
     await expect(pl.page.locator('card')).toHaveCount(1, { timeout: 15_000 });
+    await leaveAll(gm, pl);
+  });
+
+  test('a player gives a card from their character to another connected seat', async ({ browser, roomServer }) => {
+    const gm = await openSeat(browser, roomServer, 'GMさん');
+    const pl = await openSeat(browser, roomServer, 'PLさん');
+    const room = uniqueName('キャラクターの手札');
+    await createRoom(gm.page, room);
+    await joinRoom(pl.page, room);
+    await putCardInCharacterHand(pl.page);
+    await openPanel(gm.page, '全員の手札');
+    const sections = pl.page.getByTestId('hand-overview-section');
+    const source = sections.filter({ hasText: NEW_CHARACTER }).getByTestId('hand-overview-card');
+    const destination = sections.filter({ hasText: 'GMさん' });
+    await openPanel(gm.page, '部屋設定');
+    const give = gm.page.getByTestId('allowsHandGive');
+    const draw = gm.page.getByTestId('allowsHandDraw');
+    await expect(give).toBeChecked();
+    await expect(draw).toBeChecked();
+    await expect(gm.page.getByTestId('allowPlayerCardEdit')).not.toBeChecked();
+    await give.uncheck();
+    await draw.uncheck();
+    await openPanel(pl.page, '部屋設定');
+    await expect(pl.page.getByTestId('allowsHandGive')).not.toBeChecked();
+    await expect(pl.page.getByTestId('allowsHandGive')).toBeDisabled();
+    await expect(pl.page.getByTestId('allowsHandDraw')).not.toBeChecked();
+    await openPanel(pl.page, '全員の手札');
+    await expect(source).toHaveCount(1);
+    await source.dragTo(destination);
+    await expect(source).toHaveCount(1);
+    await give.check();
+    await expect(pl.page.getByTestId('allowsHandGive')).toBeChecked();
+    await source.dragTo(destination);
+    await expect(source).toHaveCount(0);
+    const received = gm.page
+      .getByTestId('hand-overview-section')
+      .filter({ hasText: 'GMさん' })
+      .getByTestId('hand-overview-card');
+    await expect(received).toHaveCount(1, { timeout: 15000 });
+    await expect(received).toHaveAttribute('data-side', 'front');
+    await expect(destination.getByTestId('hand-overview-card')).toHaveCount(1);
+    await expect(destination.getByTestId('hand-overview-draw')).toHaveCount(0);
+    await draw.check();
+    await expect(destination.getByTestId('hand-overview-draw')).toHaveCount(1);
+    await leaveAll(gm, pl);
+  });
+
+  test('a remaining player sees an absent public hand without taking it over', async ({ browser, roomServer }) => {
+    const gm = await openSeat(browser, roomServer, 'GMさん');
+    const pl = await openSeat(browser, roomServer, 'PLさん');
+    const left = await openSeat(browser, roomServer, '退席者');
+    const room = uniqueName('公開手札');
+    await createRoom(gm.page, room);
+    await joinRoom(pl.page, room);
+    await joinRoom(left.page, room);
+    const menu = await openTableContextMenu(gm.page);
+    await (await revealMenuEntry(gm.page, menu, 'トランプの山札を作成')).click();
+    await sendMenuEvent(gm.page.locator('card-stack').first());
+    await (await revealMenuEntry(gm.page, gm.page.locator('context-menu'), '全員に配り切る', true)).click();
+    await openPanel(pl.page, '全員の手札');
+    const present = pl.page.getByTestId('hand-overview-section').filter({ hasText: '退席者' });
+    const cards = present.getByTestId('hand-overview-card');
+    await expect.poll(() => cards.count(), { timeout: 15000 }).toBeGreaterThan(0);
+    const count = await cards.count();
+    await left.context.close();
+    await expect(present).toHaveCount(0, { timeout: 20000 });
+    const absent = pl.page.getByTestId('absent-hand');
+    await expect(absent).toHaveCount(0);
+    await openPanel(gm.page, '部屋設定');
+    await gm.page.getByTestId('hand-reveal').selectOption({ label: '全員公開' });
+    await expect(absent.locator('[data-testid="hand-overview-card"][data-side="front"]')).toHaveCount(count, {
+      timeout: 15000,
+    });
+    await expect(absent.getByRole('button')).toHaveCount(0);
     await leaveAll(gm, pl);
   });
 

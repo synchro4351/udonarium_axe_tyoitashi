@@ -1,51 +1,7 @@
 import { expect, Locator, Page, test } from '@playwright/test';
 
-import {
-  becomeGm,
-  createCardStack,
-  createCharacter,
-  openPanel,
-  revealMenuEntry,
-  rightClickPiece,
-  waitAppReady,
-} from './helpers';
-
-/** The name a character made from the table's menu goes by. */
-const NEW_CHARACTER = '新しいキャラクター';
-
-async function openMenuOf(piece: Locator): Promise<Locator> {
-  await rightClickPiece(piece);
-  const menu = piece.page().locator('context-menu');
-  await expect(menu.locator('li').first()).toBeVisible({ timeout: 5000 });
-  return menu;
-}
-
-async function pickFromDeck(page: Page, entry: string): Promise<void> {
-  const menu = await openMenuOf(page.locator('card-stack').first());
-  const item = menu.getByText(entry, { exact: true });
-  await item.scrollIntoViewIfNeeded();
-  await item.click();
-  await expect(page.locator('context-menu')).toHaveCount(0, { timeout: 5000 });
-}
-
-/** Makes a character from the table's menu, which belongs to whoever made it, and gives it back. */
-async function makeOwnCharacter(page: Page): Promise<Locator> {
-  const pieces = page.locator('game-character');
-  const before = new Set(await pieces.evaluateAll((all) => all.map((piece) => piece.getAttribute('data-object-id'))));
-  await createCharacter(page);
-  let made = '';
-  await expect
-    .poll(
-      async () => {
-        const ids = await pieces.evaluateAll((all) => all.map((piece) => piece.getAttribute('data-object-id') ?? ''));
-        made = ids.find((id) => id !== '' && !before.has(id)) ?? '';
-        return made;
-      },
-      { timeout: 10000 }
-    )
-    .not.toBe('');
-  return page.locator(`game-character[data-object-id="${made}"]`);
-}
+import { NEW_CHARACTER, pickFromDeck, putCardInCharacterHand } from './card-hand-helpers';
+import { becomeGm, createCardStack, openPanel, tableMenuSpot, waitAppReady } from './helpers';
 
 /**
  * Looks at the table as a guest would, from the game master's toolbar. The toolbar may lie under a
@@ -97,22 +53,50 @@ test.describe('the hands of the room', () => {
     await expect(page.getByTestId('hand-overview-revealed')).toHaveCount(53);
   });
 
+  test('keeps hand targets still during a character transfer and plays from the overview', async ({ page }, info) => {
+    await putCardInCharacterHand(page);
+    await openPanel(page, '全員の手札');
+    const sections = page.getByTestId('hand-overview-section');
+    const character = sections.filter({ hasText: NEW_CHARACTER });
+    const mine = sections.first();
+    const tile = character.getByTestId('hand-overview-card');
+    await expect(tile).toBeVisible();
+    await tile.scrollIntoViewIfNeeded();
+    const bounds = () =>
+      sections.evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const { x, y, width, height } = node.getBoundingClientRect();
+          return { x, y, width, height };
+        })
+      );
+    const before = await bounds();
+    await tile.hover();
+    await page.mouse.down();
+    await page.mouse.move(before[0].x + 25, before[0].y + 20, { steps: 8 });
+    await expect(mine).toHaveClass(/ring-2/);
+    expect(await bounds()).toEqual(before);
+    await page.mouse.up();
+    await expect(mine.getByTestId('hand-overview-card')).toHaveCount(1);
+    await expect(tile).toHaveCount(0);
+    const spot = await tableMenuSpot(page);
+    const layer = (await page.locator('#app-table-layer').boundingBox())!;
+    const target = { x: layer.x + spot.x, y: layer.y + spot.y };
+    await mine.getByTestId('hand-overview-card').hover();
+    await page.mouse.down();
+    await page.mouse.move(target.x, target.y, { steps: 10 });
+    await page.mouse.up();
+    const menu = page.locator('context-menu');
+    await expect(menu.getByText('裏向きで場に出す', { exact: true })).toBeVisible();
+    await page.screenshot({ path: info.outputPath('hand-play.png') });
+    await menu.getByText('表向きで場に出す', { exact: true }).click();
+    await expect(page.locator('card')).toHaveCount(1);
+    await expect(mine.getByTestId('hand-overview-card')).toHaveCount(0);
+  });
+
   test('lets the owner give a character a hand, put a card from the table into it and play it from the rail', async ({
     page,
   }) => {
-    const piece = await makeOwnCharacter(page);
-    const pieceMenu = await openMenuOf(piece);
-    await (await revealMenuEntry(page, pieceMenu, '手札を持たせる')).click();
-    await expect(page.locator('context-menu')).toHaveCount(0, { timeout: 5000 });
-
-    await createCardStack(page);
-    await pickFromDeck(page, '１枚引く');
-    const drawn = page.locator('card').first();
-    await expect(drawn).toBeAttached({ timeout: 5000 });
-    const cardMenu = await openMenuOf(drawn);
-    await (await revealMenuEntry(page, cardMenu, '…の手札に加える')).hover();
-    await cardMenu.getByText(NEW_CHARACTER, { exact: true }).click();
-    await expect(page.locator('card')).toHaveCount(0, { timeout: 5000 });
+    await putCardInCharacterHand(page);
 
     await openPanel(page, '手札');
     const rail = page.locator('hand-rail .hand-rail');

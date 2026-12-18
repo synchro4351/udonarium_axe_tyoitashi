@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { CardGameService } from '@axe/application/card/card-game.service';
 import { SaveDataService } from '@axe/application/file/save-data.service';
 import { TRANSLATE_FN } from '@axe/application/i18n/translate.token';
 import { RolePermissionService } from '@axe/application/permission/role-permission.service';
@@ -115,6 +116,7 @@ describe('GameCharacterSheetComponent', () => {
   });
 
   it('copies nothing of a card whose face a room server keeps from this seat, and says so', () => {
+    vi.spyOn(TestBed.inject(CardGameService), 'canEditCards').mockReturnValue(true);
     vi.spyOn(Network, 'authorityPeerId', 'get').mockReturnValue('@authority');
     vi.spyOn(TestBed.inject(RolePermissionService), 'canEditTabletop').mockReturnValue(true);
     const card = Card.create('伏せ札', 'front.png', 'back.png');

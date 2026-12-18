@@ -85,6 +85,9 @@ export class RoomGeneralSettingsComponent {
   readonly handReveals: readonly HandReveal[] = HAND_REVEALS;
 
   /** How the room shows the cards held in hands; taking another way turns every card held to match. */
+  readonly allowsHandDraw = this.access.setting('allowsHandDraw');
+  readonly allowsHandGive = this.access.setting('allowsHandGive');
+  readonly allowPlayerCardEdit = this.access.setting('allowPlayerCardEdit');
   readonly handReveal = this.access.setting('handReveal');
 
   /**

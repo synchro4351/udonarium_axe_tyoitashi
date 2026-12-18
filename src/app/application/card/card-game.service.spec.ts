@@ -312,11 +312,16 @@ describe('CardGameService', () => {
     it('opens the sheet of a card only where its disclosure and its front both let the seat', () => {
       const faceUp = looseCard(CardState.FRONT);
       const faceDown = looseCard(CardState.BACK);
+      expect(service.canReadFront(faceUp)).toBe(true);
+      expect(service.canOpenSheet(faceUp)).toBe(false);
+      Config.instance.allowPlayerCardEdit = true;
       expect(service.canOpenSheet(faceUp)).toBe(true);
       expect(service.canOpenSheet(faceDown)).toBe(false);
 
       faceUp.disclosureMode = 'gm';
       expect(service.canOpenSheet(faceUp)).toBe(false);
+      Config.instance.allowPlayerCardEdit = false;
+      Config.forget();
     });
   });
 

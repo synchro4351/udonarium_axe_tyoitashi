@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { CardGameService } from '@axe/application/card/card-game.service';
 import { ChatMessageService } from '@axe/application/chat/chat-message.service';
 import { RolePermissionService } from '@axe/application/permission/role-permission.service';
 import { PictureSizeService } from '@axe/application/storage/picture-size.service';
@@ -259,6 +260,7 @@ describe('CardComponent', () => {
     });
 
     it('opens for a player only while the card shows them its face', () => {
+      vi.spyOn(TestBed.inject(CardGameService), 'canEditCards').mockReturnValue(true);
       PeerCursor.myCursor.role = PeerRole.Player;
       card.faceDown();
       showDetail();

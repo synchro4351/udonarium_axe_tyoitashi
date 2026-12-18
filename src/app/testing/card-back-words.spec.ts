@@ -52,6 +52,7 @@ function cardBackReaders(): string[] {
   return sourcesIn('src/app')
     .filter((path) => !path.includes('coin') && path !== join('src/app/domain/card/card.ts'))
     .filter((path) => /\b(backImage|laidImage)\b/.test(readFileSync(path, 'utf8')))
+    .map((path) => path.replaceAll('\\', '/'))
     .sort();
 }
 

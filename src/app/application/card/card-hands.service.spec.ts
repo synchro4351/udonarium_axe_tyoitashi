@@ -17,6 +17,7 @@ import { CardStack } from '@axe/domain/card/card-stack';
 import { characterHolderOf, handLocationOf } from '@axe/domain/card/hand-location';
 import { GameCharacter } from '@axe/domain/character/game-character';
 import { ChatMessage } from '@axe/domain/chat/chat-message';
+import { Config } from '@axe/domain/peer/config';
 import { PeerCursor } from '@axe/domain/peer/peer-cursor';
 import { PeerRole } from '@axe/domain/peer/peer-role';
 import { CONCEALED_LOCATION } from '@axe/domain/tabletop/board-switch/concealed-place';
@@ -242,6 +243,28 @@ describe('CardHandsService', () => {
   });
 
   describe('giving a card', () => {
+    it('checks room limits again at drop time and exempts the game master', () => {
+      peer('other', 'Player');
+      const mine = card('me');
+      const theirs = card('other');
+      const settings = Config.instance;
+      try {
+        expect(service.receivers('me').some((held) => held.holder === 'other')).toBe(true);
+        settings.allowsHandGive = false;
+        settings.allowsHandDraw = false;
+        expect(service.receivers('me').some((held) => held.holder === 'other')).toBe(false);
+        expect(service.give(mine, 'other')).toBe(false);
+        expect(service.draw(theirs, 'other')).toBe(false);
+        expect(sendSystemNotice).not.toHaveBeenCalled();
+        seatAs(PeerRole.GameMaster);
+        expect(service.give(mine, 'other')).toBe(true);
+        expect(service.draw(theirs, 'other')).toBe(true);
+      } finally {
+        settings.allowsHandGive = true;
+        settings.allowsHandDraw = true;
+        Config.forget();
+      }
+    });
     it('passes a card of this seat’s hand to another and says so', () => {
       peer('other', 'あいて');
       const given = card('me');

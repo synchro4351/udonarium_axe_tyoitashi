@@ -44,6 +44,7 @@ export interface HandDropSeat {
   /** Whether this seat may hold and carry cards at all, which a guest may not. */
   readonly holdsCards: boolean;
   /** Whether this seat may move a card from any hand to any other, as the game master may. */
+  readonly canDraw?: boolean;
   readonly movesBetweenHands: boolean;
   /**
    * Every hand that may be named to this seat as one for a card to go to (`HandHolder.offered`): every
@@ -90,7 +91,7 @@ export function handDropMove(source: HandDragSource, target: HandDropTarget, sea
   const from = source.holder;
   if (from === to) return { kind: 'none' };
   if (seat.worked.includes(from)) return takes ? { kind: 'give', to } : { kind: 'none' };
-  if (seat.worked.includes(to)) return { kind: 'draw', from, into: to };
+  if (seat.worked.includes(to) && seat.canDraw !== false) return { kind: 'draw', from, into: to };
   return seat.movesBetweenHands && takes ? { kind: 'move', from, to } : { kind: 'none' };
 }
 

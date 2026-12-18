@@ -3,6 +3,7 @@ import { CardHandsService } from '@axe/application/card/card-hands.service';
 import { ChatMessageService } from '@axe/application/chat/chat-message.service';
 import { ServerFeaturesService } from '@axe/application/lobby/server-features.service';
 import { ObjectChangeService } from '@axe/application/sync/object-change.service';
+import { TablePickService } from '@axe/application/tabletop/table-pick.service';
 import { GUEST_PERSONA, VisionService } from '@axe/application/tabletop/vision.service';
 import { ConfirmService } from '@axe/application/ui/confirm.service';
 import { ContextMenuService } from '@axe/application/ui/context-menu.service';
@@ -540,6 +541,22 @@ describe('HandOverviewPanelComponent', () => {
       expect(held.location.name).toBe(handLocationOf('back'));
     });
 
+    it('lists absent public hands for a player without any transfer actions', () => {
+      setReveal('all');
+      const shown = card('gone');
+      shown.faceUp();
+      render();
+      const tile = absentTilesOf('gone')[0];
+      expect(tile.dataset['side']).toBe('front');
+      expect(tile.querySelector('[data-testid="hand-overview-draw"]')).toBeNull();
+      expect(host().querySelector('[data-testid="absent-hand-over"]')).toBeNull();
+      press(tile, { dragTo: section('me') });
+      expect(shown.location.name).toBe(handLocationOf('gone'));
+      setReveal('each');
+      fixture.detectChanges();
+      expect(host().querySelector('[data-testid="absent-hand"]')).toBeNull();
+    });
+
     it('lays out the cards of one to the game master by their fronts, marked as kept, under who left', () => {
       seatAs(PeerRole.GameMaster);
       const kept = card('b78cfa0123', '秘密の札');
@@ -641,6 +658,36 @@ describe('HandOverviewPanelComponent', () => {
       TestBed.inject(ObjectChangeService).notifyChanged(made.identifier);
       return made;
     }
+
+    it('gives from an owned character while the rail works the player hand', () => {
+      peer('other', 'あいて');
+      const held = card(characterHolderOf(piece('me').identifier));
+      render();
+      press(tileOf(held), { dragTo: section('other') });
+      expect(held.location.name).toBe(handLocationOf('other'));
+    });
+
+    it('rechecks ownership before playing at the drop point', () => {
+      const body = piece('me');
+      const holder = characterHolderOf(body.identifier);
+      const held = card(holder);
+      render();
+      const pick = TestBed.inject(TablePickService);
+      vi.spyOn(pick, 'faceAt').mockReturnValue('floor');
+      vi.spyOn(pick, 'landingAt').mockReturnValue({ x: 300, y: 200, z: 5 });
+      const open = vi.spyOn(TestBed.inject(ContextMenuService), 'open').mockImplementation(() => undefined);
+      const dragTo = document.createElement('div');
+      press(tileOf(held), { dragTo });
+      body.owner = 'other';
+      open.mock.calls[0][1][0].action!();
+      expect(held.location.name).toBe(handLocationOf(holder));
+      body.owner = 'me';
+      press(tileOf(held), { dragTo });
+      open.mock.calls[1][1][0].action!();
+      expect(held.location.name).toBe('table');
+      expect(held.location.x).toBe(300 - held.size * 25);
+      expect(held.posZ).toBe(5);
+    });
 
     it('lists one after the seats, shows its owner the fronts and others the backs, and follows it changing hands', () => {
       peer('other', 'あいて');

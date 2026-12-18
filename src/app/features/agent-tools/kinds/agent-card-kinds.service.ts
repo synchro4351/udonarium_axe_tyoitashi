@@ -27,6 +27,8 @@ import { Card } from '@axe/domain/card/card';
 import { CardStack } from '@axe/domain/card/card-stack';
 import { CHARACTER_HAND_MARK, handHolderOf } from '@axe/domain/card/hand-location';
 import { mayHideHandCard, mayRevealHandCard } from '@axe/domain/card/hand-reveal';
+import { PLAYING_CARD_DETAIL, playingCardCodeOf, playingCardOfCode } from '@axe/domain/card/playing-card';
+import { trumpCodeOf } from '@axe/domain/card/trump-card';
 import { Coin, type CoinFace } from '@axe/domain/coin/coin';
 import { DiceSymbol } from '@axe/domain/dice/dice-symbol';
 import { PresetSound, SoundEffect } from '@axe/domain/media/sound-effect';
@@ -515,6 +517,7 @@ export class AgentCardKinds {
     };
     const sheet = (card: Card) =>
       heldElsewhere(card) ??
+      (!this.cardGame.canEditCards() ? 'The room does not allow this seat to edit cards.' : null) ??
       (this.disclosure.canView(card)
         ? null
         : "This card's sheet is not shown to this seat, so it is not its to change.");
@@ -651,6 +654,18 @@ export class AgentCardKinds {
           'Whether it lies face up for everyone, in a hand as on the table. Turn one on the table with the face_up, face_down and peek actions, and show or hide one in a hand this seat works with reveal and hide.',
           null,
           (card) => card.isFront
+        ),
+        textField<Card>(
+          'playing_card',
+          'Visible playing card code, e.g. s1, h13 or joker.',
+          null,
+          face((card) => {
+            const code = String(
+              card.detailDataElement?.getFirstElementByName(PLAYING_CARD_DETAIL)?.value ??
+                playingCardCodeOf(trumpCodeOf(card) ?? '')
+            );
+            return playingCardOfCode(code) ? code : undefined;
+          })
         ),
         flagField<Card>('face_shown_to_me', 'Whether this seat sees its face.', null, (card) => shown(card)),
         textField<Card>(

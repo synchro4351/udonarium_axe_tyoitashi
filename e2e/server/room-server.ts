@@ -1,6 +1,6 @@
-import { ChildProcess, spawn } from 'node:child_process';
+import { ChildProcess, spawn, spawnSync } from 'node:child_process';
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
-import { existsSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -50,6 +50,7 @@ export interface Seat {
 
 interface WranglerConfig {
   $schema?: string;
+  ai?: unknown;
   main: string;
   vars?: Record<string, string>;
   ratelimits?: { simple: { limit: number } }[];
@@ -110,7 +111,10 @@ async function waitUntilAnswering(url: string, headers: Record<string, string>, 
 
 function stopGroup(child: ChildProcess): void {
   try {
-    if (child.pid) process.kill(-child.pid, 'SIGTERM');
+    if (!child.pid || child.exitCode !== null) return;
+    if (process.platform === 'win32') {
+      spawnSync('taskkill.exe', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true });
+    } else process.kill(-child.pid, 'SIGTERM');
   } catch {
     // already gone
   }
@@ -136,6 +140,8 @@ async function startRoomServer(index: number): Promise<{ server: RoomServer; sto
   // the .dev.vars next to the real one.
   const config = parseJsonc(readFileSync(join(BACKEND_DIR, 'wrangler.jsonc'), 'utf8')) as WranglerConfig;
   delete config.$schema;
+  // Room tests never transcribe speech. Keep the temporary worker entirely local.
+  delete config.ai;
   config.main = join(BACKEND_DIR, config.main);
   config.vars = { ...config.vars, ACCESS_CONTROL_ALLOW_ORIGIN: appUrl };
   for (const limiter of config.ratelimits ?? []) limiter.simple.limit = 1_000_000;
@@ -144,9 +150,9 @@ async function startRoomServer(index: number): Promise<{ server: RoomServer; sto
   const logPath = join(dir, 'wrangler.log');
   const log = openSync(logPath, 'w');
   const worker = spawn(
-    'npx',
+    process.execPath,
     [
-      'wrangler',
+      join(BACKEND_DIR, 'node_modules/wrangler/bin/wrangler.js'),
       'dev',
       '--config',
       join(dir, 'wrangler.json'),
@@ -176,13 +182,16 @@ async function startRoomServer(index: number): Promise<{ server: RoomServer; sto
     ],
     {
       cwd: BACKEND_DIR,
-      detached: true,
+      windowsHide: true,
+      detached: process.platform !== 'win32',
       stdio: ['ignore', log, log],
       env: { ...process.env, WRANGLER_SEND_METRICS: 'false' },
     }
   );
+  closeSync(log);
   const app = spawn(process.execPath, [resolve(__dirname, '../serve-dist.mjs')], {
-    detached: true,
+    windowsHide: true,
+    detached: process.platform !== 'win32',
     stdio: 'ignore',
     env: {
       ...process.env,
@@ -193,7 +202,7 @@ async function startRoomServer(index: number): Promise<{ server: RoomServer; sto
   const stop = () => {
     stopGroup(worker);
     stopGroup(app);
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 });
   };
   try {
     await waitUntilAnswering(`${apiUrl}/v1/auth/config`, { Origin: appUrl }, 120_000);

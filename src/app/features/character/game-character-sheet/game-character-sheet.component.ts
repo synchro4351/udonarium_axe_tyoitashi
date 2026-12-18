@@ -171,7 +171,11 @@ export class GameCharacterSheetComponent {
    * (`RolePermissionService.canHandle`), as a guest may handle nothing, a player the room keeps to their
    * own pieces another's, and a player it keeps from the board a block.
    */
-  readonly isReadOnly = computed(() => !this.rolePermission.canHandle(this._tabletopObject()));
+  readonly isReadOnly = computed(
+    () =>
+      !this.rolePermission.canHandle(this._tabletopObject()) ||
+      (this._tabletopObject() instanceof Card && !this.cardGame.canEditCards())
+  );
 
   /**
    * Whether the sheet is closed to a reader who may not handle the piece ({@link isReadOnly}), as the

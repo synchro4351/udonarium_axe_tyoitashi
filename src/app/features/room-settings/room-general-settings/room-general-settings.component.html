@@ -167,6 +167,36 @@
     <p class="text-ui-muted m-0 text-[11px] leading-relaxed">
       {{ 'feature.roomSettings.handRevealHint' | transloco }}
     </p>
+    <label class="text-ui-text flex items-center gap-2 text-[13px]">
+      <input
+        type="checkbox"
+        name="allowsHandDraw"
+        data-testid="allowsHandDraw"
+        [(ngModel)]="allowsHandDraw.value"
+        [disabled]="isSharedReadOnly()"
+      />
+      {{ 'feature.roomSettings.allowsHandDraw' | transloco }}
+    </label>
+    <label class="text-ui-text flex items-center gap-2 text-[13px]">
+      <input
+        type="checkbox"
+        name="allowsHandGive"
+        data-testid="allowsHandGive"
+        [(ngModel)]="allowsHandGive.value"
+        [disabled]="isSharedReadOnly()"
+      />
+      {{ 'feature.roomSettings.allowsHandGive' | transloco }}
+    </label>
+    <label class="text-ui-text flex items-center gap-2 text-[13px]">
+      <input
+        type="checkbox"
+        name="allowPlayerCardEdit"
+        data-testid="allowPlayerCardEdit"
+        [(ngModel)]="allowPlayerCardEdit.value"
+        [disabled]="isSharedReadOnly()"
+      />
+      {{ 'feature.roomSettings.allowPlayerCardEdit' | transloco }}
+    </label>
   </div>
 
   <div

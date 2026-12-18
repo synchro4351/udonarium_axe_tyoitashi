@@ -164,6 +164,14 @@ describe('AgentCardKinds', () => {
       expect(listed('card').sort()).toEqual([loose.identifier, mine.identifier].sort());
     });
 
+    it('reads a playing card code only when the face is visible', () => {
+      const card = laid(Card.create('Ace', './assets/images/trump/s01.webp', 'back'), 0, 0);
+      asPlayer();
+      card.faceDown();
+      expect(get('card', told(card))).not.toHaveProperty('playing_card');
+      card.faceUp();
+      expect(get('card', told(card))).toMatchObject({ playing_card: 's1' });
+    });
     it('leaves out the face of a card this seat does not see, and gives it no name of its face', () => {
       const card = cardOf('秘密の鍵');
       card.faceText = '地下室を開ける';
@@ -194,7 +202,15 @@ describe('AgentCardKinds', () => {
       });
     });
 
+    it('keeps a visible card read-only until the room permits editing', () => {
+      const card = cardOf('ace');
+      card.faceUp();
+      asPlayer();
+      expect(() => change('card', told(card), { name: 'other' })).toThrow(/edit cards/);
+      expect(card.name).toBe('ace');
+    });
     it('reads the words on the back of a card to every seat, and writes them only where the face is shown', () => {
+      vi.spyOn(TestBed.inject(CardGameService), 'canEditCards').mockReturnValue(true);
       const card = cardOf('秘密の鍵');
       card.faceText = '地下室を開ける';
       card.faceDown();
@@ -281,6 +297,7 @@ describe('AgentCardKinds', () => {
     });
 
     it('keeps the sheet of a card not disclosed to this seat from its writes', () => {
+      vi.spyOn(TestBed.inject(CardGameService), 'canEditCards').mockReturnValue(true);
       const card = cardOf('呪いの札');
       card.disclosureMode = 'gm';
       asPlayer();

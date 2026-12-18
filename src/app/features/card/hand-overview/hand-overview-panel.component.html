@@ -79,7 +79,15 @@
       <div class="flex flex-wrap gap-1">
         @for (tile of section.tiles; track tile.card.identifier) {
           <ng-container
-            *ngTemplateOutlet="cardTile; context: { $implicit: tile, holder: hand.holder, worked: hand.worked }"
+            *ngTemplateOutlet="
+              cardTile;
+              context: {
+                $implicit: tile,
+                holder: hand.holder,
+                worked: hand.worked,
+                readOnly: !hand.worked && !mayDraw(),
+              }
+            "
           />
         }
       </div>
@@ -120,19 +128,24 @@
         <span class="text-ui-dim shrink-0 text-xs" data-testid="absent-hand-count">{{
           'feature.card.overview.cardCount' | transloco: { count: hand.count }
         }}</span>
-        <button
-          type="button"
-          class="border-ui-border-panel text-ui-dim hover:bg-ui-hover hover:text-ui-text rounded-ui shrink-0 cursor-pointer border border-solid bg-transparent px-2 py-1 text-xs transition-[background,color]"
-          data-testid="absent-hand-over"
-          (click)="openHandOverMenu($event, hand)"
-        >
-          {{ 'feature.card.overview.handOver' | transloco }}
-        </button>
+        @if (movesBetweenHands()) {
+          <button
+            type="button"
+            class="border-ui-border-panel text-ui-dim hover:bg-ui-hover hover:text-ui-text rounded-ui shrink-0 cursor-pointer border border-solid bg-transparent px-2 py-1 text-xs transition-[background,color]"
+            data-testid="absent-hand-over"
+            (click)="openHandOverMenu($event, hand)"
+          >
+            {{ 'feature.card.overview.handOver' | transloco }}
+          </button>
+        }
       </header>
       <div class="flex flex-wrap gap-1">
         @for (tile of section.tiles; track tile.card.identifier) {
           <ng-container
-            *ngTemplateOutlet="cardTile; context: { $implicit: tile, holder: hand.holder, worked: false }"
+            *ngTemplateOutlet="
+              cardTile;
+              context: { $implicit: tile, holder: hand.holder, worked: false, readOnly: !movesBetweenHands() }
+            "
           />
         }
       </div>
@@ -141,17 +154,17 @@
 }
 
 <!-- A card of a hand, as every hand in the list draws it: worked as its holder's, or drawn and carried out. -->
-<ng-template #cardTile let-tile let-holder="holder" let-worked="worked">
+<ng-template #cardTile let-tile let-holder="holder" let-worked="worked" let-readOnly="readOnly">
   <div
     class="border-ui-border-panel bg-ui-elevated relative shrink-0 touch-none overflow-hidden rounded-sm border border-solid"
-    [class.cursor-grab]="holdsCards()"
+    [class.cursor-grab]="!readOnly && holdsCards()"
     [class.opacity-40]="drag.card() === tile.card"
     [style.width.px]="tileWidthPx"
     [style.height.px]="tileHeightPx"
     [attr.title]="tile.name || null"
     [attr.data-side]="tile.side"
     data-testid="hand-overview-card"
-    (pointerdown)="onTilePointerDown($event, tile, holder)"
+    (pointerdown)="!readOnly && onTilePointerDown($event, tile, holder)"
     (pointermove)="onTilePointerMove($event)"
     (pointerup)="onTilePointerUp($event)"
     (pointercancel)="onTilePointerCancel($event)"
@@ -214,7 +227,7 @@
           <i class="material-icons text-[13px]!">public_off</i>
         </button>
       }
-    } @else if (holdsCards()) {
+    } @else if (!readOnly && holdsCards()) {
       <button
         type="button"
         class="focus-visible:ring-ui-accent absolute inset-0 z-1 cursor-pointer border-none bg-transparent p-0 focus-visible:ring-2 focus-visible:outline-none"

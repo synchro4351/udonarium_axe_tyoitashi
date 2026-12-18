@@ -29,6 +29,7 @@ import { findTrumpPairs, selectExtraJokers, trumpRankOf } from '@axe/domain/card
 import { PresetSound, SoundEffect } from '@axe/domain/media/sound-effect';
 import { Config } from '@axe/domain/peer/config';
 import { PeerCursor } from '@axe/domain/peer/peer-cursor';
+import { PeerRole } from '@axe/domain/peer/peer-role';
 import { canRoleEdit } from '@axe/domain/peer/peer-role';
 
 const DISCARD_STACK_OFFSET = 150;
@@ -121,6 +122,23 @@ export class CardGameService {
     });
   }
 
+  private cardSettings() {
+    this.objectChange.collectionOf('config')();
+    this.objectChange.versionOf('Config')();
+    return this.objectStore.get<Config>('Config');
+  }
+  canEditCards(): boolean {
+    return (
+      this.permission.isGameMaster() ||
+      (this.permission.role() === PeerRole.Player && !!this.cardSettings()?.allowPlayerCardEdit)
+    );
+  }
+  canGiveAway(): boolean {
+    return this.permission.isGameMaster() || (this.cardSettings()?.allowsHandGive ?? true);
+  }
+  canDrawFromOthers(): boolean {
+    return this.permission.isGameMaster() || (this.cardSettings()?.allowsHandDraw ?? true);
+  }
   /** The room's way of showing hands as it stands this moment, for a change made now. */
   handRevealNow(): HandReveal {
     return this.objectStore.get<Config>('Config')?.handReveal ?? DEFAULT_HAND_REVEAL;
@@ -212,7 +230,7 @@ export class CardGameService {
 
   /** Whether this seat may open a card's sheet: its disclosure lets the seat see it, and so does its front. */
   canOpenSheet(card: Card): boolean {
-    return this.disclosure.canView(card) && this.canReadFront(card);
+    return this.disclosure.canView(card) && this.canReadFront(card) && this.canEditCards();
   }
 
   /**

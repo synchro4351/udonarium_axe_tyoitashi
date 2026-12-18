@@ -15,17 +15,12 @@ import { CardGameService } from '@axe/application/card/card-game.service';
 import { CardHandsService, type HandHolder } from '@axe/application/card/card-hands.service';
 import { HandRailService } from '@axe/application/card/hand-rail.service';
 import { TRANSLATE_FN } from '@axe/application/i18n/translate.token';
-import type { PointerCoordinate } from '@axe/application/input/pointer-device.service';
 import { RolePermissionService } from '@axe/application/permission/role-permission.service';
 import { ObjectChangeService } from '@axe/application/sync/object-change.service';
-import { TableFocusService } from '@axe/application/tabletop/table-focus.service';
-import { TablePickService } from '@axe/application/tabletop/table-pick.service';
-import { TabletopService } from '@axe/application/tabletop/tabletop.service';
 import { ConfirmService } from '@axe/application/ui/confirm.service';
 import { ContextMenuService } from '@axe/application/ui/context-menu.service';
 import { MobileLayoutService } from '@axe/application/ui/mobile-layout.service';
 import { PanelDockService } from '@axe/application/ui/panel-dock.service';
-import { SelectionSignalService } from '@axe/application/ui/selection-signal.service';
 import { ViewportService } from '@axe/application/ui/viewport.service';
 import { WidgetLayoutService } from '@axe/application/ui/widget-layout.service';
 import { WIDGET_HAND_RAIL } from '@axe/application/ui/widget-place';
@@ -34,11 +29,9 @@ import { ObjectStore } from '@axe/core/sync/object-store';
 import { clamp } from '@axe/core/util/clamp';
 import { documentOf, elementsAt, isElementNode } from '@axe/core/util/dom-node';
 import { Card } from '@axe/domain/card/card';
-import { isHandCardOf } from '@axe/domain/card/hand-cards';
 import { mayHideHandCard, mayRevealHandCard } from '@axe/domain/card/hand-reveal';
 import { sortHandCards } from '@axe/domain/card/hand-sort';
 import { findTrumpPairs } from '@axe/domain/card/trump-card';
-import { PresetSound, SoundEffect } from '@axe/domain/media/sound-effect';
 import { dockInsetsOf, isDockBand } from '@axe/domain/ui/panel-dock';
 import {
   carryOutHandDrop,
@@ -46,10 +39,10 @@ import {
   type HandDropTarget,
   handDropTargetOf,
 } from '@axe/features/card/hand-drop-target';
+import { HandPlayService } from '@axe/features/card/hand-play.service';
 import {
   buildCardReceiverMenu,
   buildHandSortMenu,
-  buildPlayDroppedCardMenu,
   buildRailHolderMenu,
 } from '@axe/features/card/hand-rail/hand-card-context-menu';
 import { reorderHandCards, selectHandCards } from '@axe/features/card/hand-rail/hand-cards';
@@ -99,10 +92,6 @@ export class HandRailComponent {
   protected readonly isTouch = this.viewport.isTouch;
   private readonly objectStore = inject(ObjectStore);
   private readonly objectChange = inject(ObjectChangeService);
-  private readonly selectionSignalService = inject(SelectionSignalService);
-  private readonly tableFocus = inject(TableFocusService);
-  private readonly tablePick = inject(TablePickService);
-  private readonly tabletopService = inject(TabletopService);
   protected readonly rail = inject(HandRailService);
   /** The head it is drawn with docked, over its own bar of buttons, which closes it as that bar does. */
   protected readonly dockHead: DockToolHead = { icon: 'style', label: 'app.fab.hand', hide: () => this.close() };
@@ -111,6 +100,7 @@ export class HandRailComponent {
   private readonly roomPanels = inject(RoomPanelService);
   private readonly cardGame = inject(CardGameService);
   private readonly cardHands = inject(CardHandsService);
+  private readonly handPlay = inject(HandPlayService);
   private readonly contextMenuService = inject(ContextMenuService);
   private readonly confirm = inject(ConfirmService);
   private readonly handSort = inject(HandSortPreferenceService);
@@ -309,24 +299,12 @@ export class HandRailComponent {
     return card.name.length ? card.name : this.t('feature.card.hand.unnamed');
   }
 
-  protected playFaceUp(card: Card, focus = true): void {
-    card.playFaceUp();
-    SoundEffect.play(PresetSound.cardDraw);
-    this.afterPlay(card, focus);
+  protected playFaceUp(card: Card): void {
+    this.handPlay.play(card, true, true);
   }
 
-  protected playFaceDown(card: Card, focus = true): void {
-    card.playFaceDown();
-    SoundEffect.play(PresetSound.cardPut);
-    this.afterPlay(card, focus);
-  }
-
-  private afterPlay(card: Card, focus: boolean): void {
-    card.toTopmost();
-    card.update();
-    this.objectChange.notifyChanged(card.identifier);
-    this.selectionSignalService.selectObject(card.identifier, card.aliasName);
-    if (focus) this.tableFocus.focusOn(card);
+  protected playFaceDown(card: Card): void {
+    this.handPlay.play(card, false, true);
   }
 
   protected readonly pairCount = computed(() => findTrumpPairs(this.cards()).length);
@@ -493,12 +471,7 @@ export class HandRailComponent {
       return;
     }
 
-    if (!this.tablePick.faceAt(event.clientX, event.clientY)) return;
-
-    const local = this.tablePick.landingAt(event.clientX, event.clientY);
-    const card = pending.card;
-    const menu = buildPlayDroppedCardMenu((faceUp) => this.playAt(card, local, faceUp), this.t);
-    this.contextMenuService.open({ x: event.clientX, y: event.clientY }, menu, this.displayName(card));
+    this.handPlay.offer(pending.card, this.holder(), event);
   }
 
   /**
@@ -509,21 +482,6 @@ export class HandRailComponent {
   private dropOnHands(card: Card, target: HandDropTarget): void {
     const move = handDropMove({ kind: 'hand', holder: this.holder() }, target, this.cardHands.carrier());
     carryOutHandDrop(move, card, this.cardHands);
-  }
-
-  /**
-   * Lays a card dragged out of the hand where it was dropped, face up or face down as was picked.
-   *
-   * Nothing is laid once the card has left the hand the rail works while the choice was open, as when
-   * somebody drew it.
-   */
-  private playAt(card: Card, at: PointerCoordinate, faceUp: boolean): void {
-    if (!isHandCardOf(card, this.holder())) return;
-    card.location.x = at.x - (card.size * this.gridSize) / 2;
-    card.location.y = at.y - (card.size * this.gridSize) / 2;
-    card.posZ = at.z;
-    if (faceUp) this.playFaceUp(card, false);
-    else this.playFaceDown(card, false);
   }
 
   protected onCardPointerCancel(event: PointerEvent): void {
@@ -561,9 +519,5 @@ export class HandRailComponent {
     const from = cards.findIndex((entry) => entry.identifier === card.identifier);
     if (from < 0) return;
     this.cardHands.arrange(this.holder(), reorderHandCards(cards, from, insertAt));
-  }
-
-  private get gridSize(): number {
-    return this.tabletopService.gridSize();
   }
 }

@@ -291,6 +291,9 @@ export const ROOM_SETTINGS = {
   pieceGaugeNames: held('pieceGaugeNames', 'shared'),
 
   handReveal: handReveal(),
+  allowsHandDraw: held('allowsHandDraw', 'shared'),
+  allowsHandGive: held('allowsHandGive', 'shared'),
+  allowPlayerCardEdit: held('allowPlayerCardEdit', 'shared'),
 
   guestReactions: held('guestReactions', 'shared'),
   plOwnPiecesOnly: held('plOwnPiecesOnly', 'shared'),

@@ -33,6 +33,7 @@ import {
   handTileMarks,
   sameHandTile,
 } from '@axe/features/card/hand-overview/hand-overview-tiles';
+import { HandPlayService } from '@axe/features/card/hand-play.service';
 import { buildCardReceiverMenu } from '@axe/features/card/hand-rail/hand-card-context-menu';
 import { HandDragService } from '@axe/features/card/hand-rail/hand-drag.service';
 import { HandSortPreferenceService } from '@axe/features/card/hand-rail/hand-sort-preference.service';
@@ -73,8 +74,8 @@ const TILE_HEIGHT_PX = 62;
  * `handDropMove` say: to give it, to draw it, or, for the game master, to move it between two others.
  * A press on a card of a hand this seat does not work draws it into the hand its rail works. A guest
  * reads it and does nothing in it, and a seat made a guest while it is open stops at once. The hands
- * of people who have left and of characters taken away are listed to the game master alone, to hand
- * over. Where a room server keeps characters' hands from their owners, or a seat of an older version
+ * left behind are read-only for non-GMs when hands are public and otherwise hidden from them.
+ * Where a room server keeps characters' hands from their owners, or a seat of an older version
  * would not see them, it says so.
  *
  * Each card is read on its own, and a hand is gathered again only as which cards it holds or how one
@@ -102,6 +103,7 @@ export class HandOverviewPanelComponent {
   private readonly cardGame = inject(CardGameService);
   private readonly cardHands = inject(CardHandsService);
   private readonly rolePermission = inject(RolePermissionService);
+  private readonly handPlay = inject(HandPlayService);
   private readonly contextMenuService = inject(ContextMenuService);
   private readonly confirm = inject(ConfirmService);
   private readonly handSort = inject(HandSortPreferenceService);
@@ -134,6 +136,7 @@ export class HandOverviewPanelComponent {
   });
 
   /** Whether this seat may carry cards between the hands, show its own and draw from the others'. */
+  protected readonly mayDraw = computed(() => this.cardHands.canDrawFromOthers());
   protected readonly holdsCards = computed<boolean>(() => {
     this.seat();
     return this.cardHands.mayHoldCards();
@@ -167,13 +170,13 @@ export class HandOverviewPanelComponent {
   });
 
   /**
-   * The hands still held for people who have left the room and for characters taken away, which only
-   * the game master is shown, to hand them over to a hand still here; on a room server, those held for
+   * The hands still held for people who have left the room and for characters taken away, shown to the GM and,
+   * in rooms with public hands, to everyone else for viewing only; on a room server, those held for
    * a guest too. Followed as seats link and leave, as one is made a guest or comes back from being one.
    */
   readonly absentHands = computed<AbsentHand[]>(() => {
     this.objectChange.trackMyCursor();
-    if (!this.rolePermission.canEditShared()) return [];
+    if (!this.rolePermission.canEditShared() && this.handReveal() !== 'all') return [];
     this.objectChange.networkVersion();
     this.objectChange.collectionOf(Card.aliasName)();
     this.objectChange.collectionOf(PeerCursor.aliasName)();
@@ -349,7 +352,16 @@ export class HandOverviewPanelComponent {
       return;
     }
     this.drag.end();
-    const target = handDropTargetOf(elementsAt(event.clientX, event.clientY, documentOf(event.currentTarget)));
+    if (handHolderOf(pressed.tile.card.location.name) !== pressed.from) return;
+    const owner = documentOf(event.currentTarget);
+    const elements = elementsAt(event.clientX, event.clientY, owner);
+    const target = handDropTargetOf(elements);
+    if (target.kind === 'none') {
+      if (owner === document && !elements.some((element) => element.closest('ui-panel'))) {
+        this.handPlay.offer(pressed.tile.card, pressed.from, event);
+      }
+      return;
+    }
     const move = handDropMove({ kind: 'hand', holder: pressed.from }, target, this.cardHands.carrier());
     carryOutHandDrop(move, pressed.tile.card, this.cardHands);
   }

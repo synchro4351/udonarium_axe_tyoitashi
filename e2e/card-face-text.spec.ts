@@ -1,6 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 
-import { createCardStack, pointerOff, rightClickPiece, waitAppReady } from './helpers';
+import { becomeGm, createCardStack, pointerOff, rightClickPiece, waitAppReady } from './helpers';
 
 /** Opens the context menu of the card drawn last. */
 async function openCardMenu(page: Page) {
@@ -42,6 +42,7 @@ test('draws a card that carries words over a picture that comes with the app, th
   page,
 }) => {
   await waitAppReady(page);
+  await becomeGm(page);
   await createCardStack(page);
   await rightClickPiece(page.locator('card-stack').first());
   await page.locator('context-menu').getByText('１枚引く').click();

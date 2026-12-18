@@ -331,6 +331,7 @@ export class CardHandsService {
     readonly mine: string;
     readonly worked: readonly string[];
     readonly holdsCards: boolean;
+    readonly canDraw: boolean;
     readonly movesBetweenHands: boolean;
     readonly offered: readonly string[];
   } {
@@ -338,8 +339,9 @@ export class CardHandsService {
       mine: this.railHolder(),
       worked: this.workedHolders(),
       holdsCards: this.mayHoldCards(),
+      canDraw: this.canDrawFromOthers(),
       movesBetweenHands: this.movesBetweenHands(),
-      offered: this.holders().flatMap((held) => (held.offered ? [held.holder] : [])),
+      offered: this.holders().flatMap((held) => (held.offered && this.mayGiveTo(held.holder) ? [held.holder] : [])),
     };
   }
 
@@ -365,9 +367,15 @@ export class CardHandsService {
     return reached;
   }
 
+  canDrawFromOthers(): boolean {
+    return this.cardGame.canDrawFromOthers();
+  }
+  private mayGiveTo(to: string): boolean {
+    return this.canHoldFor(to) || this.cardGame.canGiveAway();
+  }
   /** The hands a card held in `from` may go to: every hand offered to this seat but that one. */
   receivers(from: string): HandHolder[] {
-    return this.holders().filter((held) => held.offered && held.holder !== from);
+    return this.holders().filter((held) => held.offered && held.holder !== from && this.mayGiveTo(held.holder));
   }
 
   /**
@@ -380,6 +388,7 @@ export class CardHandsService {
   give(card: Card, to: string): boolean {
     const from = handHolderOf(card.location.name);
     if (from === null || from === to || !this.canHoldFor(from) || !this.isHeldIn(card, from)) return false;
+    if (!this.mayGiveTo(to)) return false;
     const receiver = this.offered(to);
     if (!receiver) return false;
     this.cardGame.enterHand([card], receiver.holder);
@@ -395,7 +404,13 @@ export class CardHandsService {
    * (`handsReached`).
    */
   draw(card: Card, from: string, into: string = this.railHolder()): boolean {
-    if (from === into || !this.canHoldFor(into) || !this.isHeldIn(card, from) || !this.handsReached().has(from)) {
+    if (
+      (!this.canHoldFor(from) && !this.canDrawFromOthers()) ||
+      from === into ||
+      !this.canHoldFor(into) ||
+      !this.isHeldIn(card, from) ||
+      !this.handsReached().has(from)
+    ) {
       return false;
     }
     this.cardGame.enterHand([card], into);
@@ -418,6 +433,7 @@ export class CardHandsService {
     if (!this.movesBetweenHands() || from === to || !this.isHeldIn(card, from) || !this.handsReached().has(from)) {
       return false;
     }
+    if (!this.mayGiveTo(to)) return false;
     const receiver = this.offered(to);
     if (!receiver) return false;
     this.cardGame.enterHand([card], receiver.holder);
@@ -445,6 +461,7 @@ export class CardHandsService {
       SoundEffect.play(PresetSound.cardDraw);
       return true;
     }
+    if (!this.mayGiveTo(to)) return false;
     const receiver = this.offered(to);
     if (!receiver) return false;
     this.cardGame.enterHand([card], receiver.holder);
@@ -731,6 +748,11 @@ export class CardHandsService {
     if (reader.userId.length > 0 && piece.owner === reader.userId) return true;
     if (piece.location.name === 'graveyard') return reader.seesHidden;
     return this.vision.mayBeListed(piece);
+  }
+
+  /** Recheck the original hand when a pending play is confirmed. */
+  canPlayFrom(card: Card, holder: string): boolean {
+    return this.canHoldFor(holder) && this.isHeldIn(card, holder);
   }
 
   private worksHandOf(card: Card): boolean {

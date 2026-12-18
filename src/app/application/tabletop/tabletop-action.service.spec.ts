@@ -78,6 +78,9 @@ describe('TabletopActionService', () => {
       const stack = service.createTrump({ x: 100, y: 120, z: 0 });
       try {
         expect(stack.cards).toHaveLength(54);
+        const codes = stack.cards.map((card) => card.detailDataElement?.getFirstElementByName('playing_card')?.value);
+        expect(codes).toEqual(expect.arrayContaining(['s1', 'h13']));
+        expect(codes.filter((code) => code === 'joker')).toHaveLength(2);
         expect(stack.cards.every((card) => card.backText === '')).toBe(true);
         expect(stack.cards.some((card) => card.commonDataElement?.getFirstElementByName('backtext'))).toBe(false);
       } finally {
