@@ -6,6 +6,7 @@ import {
   ChatPreferencesService,
   ChatSettingScope,
 } from '@axe/application/chat/chat-preferences.service';
+import { ChatSpeechService } from '@axe/application/chat/chat-speech.service';
 import { ChatTabNameService } from '@axe/application/chat/chat-tab-name.service';
 import { SystemAvatarKind, SystemAvatarService } from '@axe/application/chat/system-avatar.service';
 import { RolePermissionService } from '@axe/application/permission/role-permission.service';
@@ -32,6 +33,21 @@ import { TranslocoModule } from '@jsverse/transloco';
   imports: [TextTooltipDirective, FormsModule, SafePipe, TranslocoModule, UiChatSoundSettingsComponent],
 })
 export class ChatMessageSettingComponent {
+  readonly speech = inject(ChatSpeechService);
+
+  setSpeechNumber(key: 'rate' | 'volume' | 'duckLevel', event: Event): void {
+    this.speech.patchSettings({ [key]: (event.target as HTMLInputElement).valueAsNumber });
+  }
+
+  /** Turns a kept 0-to-1 speech setting into the percentage shown beside its slider. */
+  toPercent(value: number): number {
+    return Math.round(value * 100);
+  }
+
+  toggleSpeechTab(name: string, value: boolean): void {
+    this.speech.setTabEnabled(name, value);
+  }
+
   private readonly objectStore = inject(ObjectStore);
   private readonly uiSignalService = inject(UiSignalService);
   private readonly chatPrefs = inject(ChatPreferencesService);

@@ -1,4 +1,5 @@
 import { inject, Injectable, Injector } from '@angular/core';
+import { AgentPersonaService } from '@axe/application/agent/agent-persona.service';
 import { ChatClockService } from '@axe/application/chat/chat-clock.service';
 import {
   calcChatTimestamp,
@@ -61,6 +62,7 @@ export type VerbatimSpeaker =
 
 @Injectable({ providedIn: 'root' })
 export class ChatMessageService {
+  private readonly persona = inject(AgentPersonaService);
   private readonly objectStore = inject(ObjectStore);
   private readonly rolePermission = inject(RolePermissionService);
   private readonly imageStorage = inject(ImageStorage);
@@ -838,7 +840,10 @@ export class ChatMessageService {
   }
 
   private makeMessageName(sendFrom: string, sendTo?: string): string {
-    const sendFromName = this.findObjectName(sendFrom);
+    const sendFromName =
+      this.aiWordsDepth > 0 && sendFrom === PeerCursor.myCursor?.identifier && this.persona.chosenName().trim()
+        ? this.persona.name()
+        : this.findObjectName(sendFrom);
     if (sendTo == null || sendTo.length < 1) return sendFromName;
     const sendToName = this.findObjectName(sendTo);
     return sendFromName + ' > ' + sendToName;
@@ -890,6 +895,10 @@ export class ChatMessageService {
   }
 
   private findImageIdentifier(sendFrom: string, index: number): string {
+    if (this.aiWordsDepth > 0 && sendFrom === PeerCursor.myCursor?.identifier) {
+      const chosen = this.persona.imageIdentifier();
+      if (chosen && this.imageStorage.get(chosen)) return chosen;
+    }
     const object = this.objectStore.get(sendFrom);
     if (object instanceof GameCharacter) {
       if (index >= 0 && object.imageDataElement && object.imageDataElement.children.length > index) {

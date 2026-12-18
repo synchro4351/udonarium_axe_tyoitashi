@@ -54,6 +54,7 @@ import {
 import { ChatMessageReactionsComponent } from '@axe/features/chat/chat-message/chat-message-reactions.component';
 import { isChatTextHidden, readableChatText } from '@axe/features/chat/chat-message/chat-readable-text';
 import { CHAT_OFFER_BUTTONS, openChatOffer } from '@axe/features/chat/chat-offer/open-chat-offer';
+import { ChatSpeechControlsComponent } from '@axe/features/chat/chat-speech-controls/chat-speech-controls.component';
 import { SystemAvatarMenuService } from '@axe/features/chat/system-avatar-menu.service';
 import { DiceRollStageComponent } from '@axe/ui/components/dice-roll-stage/dice-roll-stage.component';
 import { EffectPictureComponent } from '@axe/ui/components/effect-picture/effect-picture.component';
@@ -87,6 +88,7 @@ const LINE_FLASH_MS = 1800;
     LinkifyPipe,
     ChatColorStylePipe,
     ChatMessageReactionsComponent,
+    ChatSpeechControlsComponent,
     SafePipe,
     TranslocoModule,
     DiceRollStageComponent,

@@ -97,7 +97,31 @@ export class AudioOutput {
    */
   static setChannelVolume(type: VolumeType, volume: number): void {
     AudioOutput.channel(type).volume = volume;
-    AudioOutput.channelNode(type).gain.setTargetAtTime(volume, AudioOutput.context.currentTime, 0.01);
+    AudioOutput.channelNode(type).gain.setTargetAtTime(
+      AudioOutput.channelGain(type),
+      AudioOutput.context.currentTime,
+      0.01
+    );
+  }
+
+  private static _speechDucking = 1;
+
+  /** Turns the master channel down by a share while chat is read aloud, and back up with 1. */
+  static setSpeechDucking(multiplier: number): void {
+    AudioOutput._speechDucking = Number.isFinite(multiplier) ? Math.min(1, Math.max(0, multiplier)) : 1;
+    // No audio context is made merely because the setting changed before anything played.
+    const master = AudioOutput.channels.get(VolumeType.MASTER);
+    master?.node?.gain.setTargetAtTime(
+      AudioOutput.channelGain(VolumeType.MASTER),
+      AudioOutput.context.currentTime,
+      0.01
+    );
+  }
+
+  /** The gain a channel runs at: its volume, with the master channel turned down under speech. */
+  private static channelGain(type: VolumeType): number {
+    const volume = AudioOutput.channel(type).volume;
+    return type === VolumeType.MASTER ? volume * AudioOutput._speechDucking : volume;
   }
 
   /**
@@ -109,7 +133,7 @@ export class AudioOutput {
     if (!channel.node) {
       const context = AudioOutput.context;
       const gain = context.createGain();
-      gain.gain.setValueAtTime(channel.volume, context.currentTime);
+      gain.gain.setValueAtTime(AudioOutput.channelGain(type), context.currentTime);
       gain.connect(context.destination);
       channel.node = gain;
     }

@@ -2,7 +2,7 @@ import { decodeI18nMessage } from '@axe/application/i18n/i18n-message';
 import { TranslateFn } from '@axe/application/i18n/translate.token';
 import { withoutChatDecoration } from '@axe/domain/chat/chat-decoration';
 import { ChatMessage } from '@axe/domain/chat/chat-message';
-import { readingOf, RUBY_NOTATION } from '@axe/domain/chat/chat-ruby-notation';
+import { RUBY_NOTATION, rubyAsText } from '@axe/domain/chat/chat-ruby-notation';
 import { vnBodyOf } from '@axe/domain/visual-novel/vn-emote';
 
 /**
@@ -28,7 +28,7 @@ export function readableChatText(message: ChatMessage, hidden: boolean, translat
   if (hidden) return '';
   const text = decodeI18nMessage(message.text, translate);
   return withoutChatDecoration(vnBodyOf(message.vnEmote, text))
-    .replace(RUBY_NOTATION, (_, base: string, reading: string) => `${base}（${readingOf(reading)}）`)
+    .replace(RUBY_NOTATION, rubyAsText)
     .replace(ESCAPED_SPACE, ' ')
     .trim();
 }

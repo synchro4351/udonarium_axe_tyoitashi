@@ -64,6 +64,7 @@ import { PaletteListView } from '@axe/features/chat/chat-palette/palette-list-vi
 import { ChatPortraitComponent } from '@axe/features/chat/chat-portrait/chat-portrait.component';
 import { ChatSearchBarComponent } from '@axe/features/chat/chat-search/chat-search-bar.component';
 import { ChatSendService } from '@axe/features/chat/chat-send.service';
+import { ChatSpeechEventHandlerService } from '@axe/features/chat/chat-speech-event-handler.service';
 import { ChatStreamPanelService } from '@axe/features/chat/chat-stream/chat-stream-panel.service';
 import { ChatTabComponent } from '@axe/features/chat/chat-tab/chat-tab.component';
 import { ChatTabSettingComponent } from '@axe/features/chat/chat-tab-setting/chat-tab-setting.component';
@@ -516,6 +517,7 @@ export class ChatWindowComponent {
   private scrollListener: (() => void) | null = null;
 
   constructor() {
+    inject(ChatSpeechEventHandlerService);
     inject(FindKeysDirective).find.subscribe(() => this.openSearch());
     // Opening a window is nobody's choice of speaker: a second one would otherwise put back
     // the reader's own name over the character the first one is speaking as.

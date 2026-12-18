@@ -7,7 +7,7 @@ describe('ChatPortraitComponent', () => {
   let fixture: ComponentFixture<ChatPortraitComponent>;
 
   beforeEach(async () => {
-    TestBed.configureTestingModule({
+    await TestBed.configureTestingModule({
       imports: [ChatPortraitComponent],
       providers: [...TEST_PROVIDERS],
     }).compileComponents();
@@ -18,7 +18,9 @@ describe('ChatPortraitComponent', () => {
     component = fixture.componentInstance;
   });
 
-  it('should create', () => {
+  it('creates the portrait after loading its dependencies', async () => {
+    await fixture.whenStable();
+    await vi.dynamicImportSettled();
     expect(component).toBeTruthy();
   });
 });

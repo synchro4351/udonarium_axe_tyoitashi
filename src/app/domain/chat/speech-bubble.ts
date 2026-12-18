@@ -62,7 +62,7 @@ function cutShort(text: string): string {
 
 /** A line with the chat's decorations left out and ruby read as the words it sits on. */
 function plainOf(text: string): string {
-  return withoutChatDecoration(`${text ?? ''}`.replace(/\r\n?/g, '\n')).replace(RUBY_NOTATION, '$1');
+  return withoutChatDecoration(`${text ?? ''}`.replace(/\r\n?/g, '\n')).replace(RUBY_NOTATION, '$1$3');
 }
 
 /** What a plain line puts inside 「」, each quote apart, the empty ones left out. */
