@@ -1,5 +1,6 @@
 import { computed } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { RolePermissionService } from '@axe/application/permission/role-permission.service';
 import { ObjectChangeService } from '@axe/application/sync/object-change.service';
 import { PieceLinksService } from '@axe/application/tabletop/piece-links.service';
 import { PiecePartsService } from '@axe/application/tabletop/piece-parts.service';
@@ -43,6 +44,23 @@ describe('PiecePartsService', () => {
     piece.location = { name: 'table', x: col * GRID, y: row * GRID };
     return piece;
   }
+
+  it('respects the room restriction on making pieces', () => {
+    const body = pieceAt('dragon', 4, 4, 3);
+    vi.spyOn(TestBed.inject(RolePermissionService), 'canMake').mockReturnValue(false);
+    expect(parts.createPart(body, 'head')).toBeNull();
+    expect(parts.partsOf(body)).toEqual([]);
+  });
+
+  it('adds a named part to one picture and refuses nested parts and blank names', () => {
+    const body = pieceAt('dragon', 4, 4, 3);
+    expect(parts.createPart(body, '  ')).toBeNull();
+    const head = parts.createPart(body, ' head ')!;
+    expect(head.name).toBe('head');
+    expect(parts.bodyOf(head)).toBe(body);
+    expect(parts.createPart(head, 'eye')).toBeNull();
+    expect(parts.partsOf(body)).toEqual([head]);
+  });
 
   it('works out the parts of every body once for all that ask, and again as a piece is made a part', async () => {
     const dragon = pieceAt('ドラゴン', 4, 4, 3);

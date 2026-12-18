@@ -428,6 +428,7 @@ export class GameCharacterMenuService {
         body: body ? this.shownName(body) : null,
         bodies: body ? [] : this.parts.bodiesFor(char).map((one) => ({ id: one.identifier, name: one.name })),
         hasParts: this.parts.partsOf(char).length > 0,
+        canSplit: !body && char.isVisibleOnTable && this.rolePermission.canMake('thing'),
         canEditLook: this.rolePermission.canEditTabletop(),
       },
       {

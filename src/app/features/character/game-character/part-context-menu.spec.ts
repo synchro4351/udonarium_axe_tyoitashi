@@ -56,6 +56,7 @@ describe('buildPartContextMenu()', () => {
       '部位の見た目を編集',
     ]);
     expect(names({ body: null, bodies: [], hasParts: true, canEditLook: true })).toEqual(['部位の見た目を編集']);
+    expect(names({ body: null, bodies: [], canSplit: true, canEditLook: true })).toEqual(['部位に分ける']);
     expect(names({ body: null, bodies: [], hasParts: false, canEditLook: true })).toEqual([]);
     expect(names({ body: 'ドラゴン', bodies: [], canEditLook: false })).toEqual(['ドラゴン の部位から外す']);
   });

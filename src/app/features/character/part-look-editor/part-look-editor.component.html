@@ -1,4 +1,23 @@
 <div class="text-ui-text flex h-full flex-col gap-2 overflow-y-auto p-2 text-[12px]" data-testid="part-look-editor">
+  @if (canAdd()) {
+    <div class="flex items-center gap-1">
+      <input
+        #partName
+        class="border-ui-border-panel min-w-0 flex-1 rounded border px-2 py-1"
+        type="text"
+        [placeholder]="'feature.ride.part.look.partName' | transloco"
+        [attr.aria-label]="'feature.ride.part.look.partName' | transloco"
+      />
+      <button
+        type="button"
+        class="bg-ui-accent-bg rounded-ui-sm px-2 py-1"
+        data-testid="part-look-add"
+        (click)="addPart(partName)"
+      >
+        {{ 'feature.ride.part.look.addPart' | transloco }}
+      </button>
+    </div>
+  }
   <div class="flex flex-wrap gap-1" role="group">
     @for (part of parts(); track part.id) {
       <button
@@ -65,6 +84,18 @@
           </button>
         }
       } @else {
+        @if (mode() === 'paint') {
+          <button
+            type="button"
+            class="rounded-ui-sm px-2"
+            data-testid="part-look-rectangle"
+            [class.bg-ui-accent-bg]="rectangle()"
+            [attr.aria-pressed]="rectangle()"
+            (click)="rectangle.set(!rectangle())"
+          >
+            {{ 'feature.ride.part.look.rectangle' | transloco }}
+          </button>
+        }
         <label class="flex items-center gap-1">
           {{ 'feature.ride.part.look.brush' | transloco }}
           <input
@@ -72,6 +103,7 @@
             class="w-28"
             step="0.01"
             data-testid="part-look-brush"
+            [disabled]="mode() === 'paint' && rectangle()"
             [min]="brushRange.min"
             [max]="brushRange.max"
             [value]="brushWidth()"

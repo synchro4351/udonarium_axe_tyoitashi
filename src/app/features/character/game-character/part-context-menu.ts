@@ -10,6 +10,7 @@ export interface PartMenuModel {
   /** Whether the piece has parts of its own, whose look over it may be worked on. */
   readonly hasParts?: boolean;
   /** Whether the reader may work on how the parts look. */
+  readonly canSplit?: boolean;
   readonly canEditLook?: boolean;
 }
 
@@ -32,8 +33,13 @@ export function buildPartContextMenu(
   t: TranslateFn
 ): ContextMenuAction[] {
   const look: ContextMenuAction[] =
-    model.canEditLook && callbacks.editLook && (model.body !== null || model.hasParts)
-      ? [{ name: t('feature.ride.part.editLook'), action: () => callbacks.editLook?.() }]
+    model.canEditLook && callbacks.editLook && (model.body !== null || model.hasParts || model.canSplit)
+      ? [
+          {
+            name: t(model.body === null && !model.hasParts ? 'feature.ride.part.split' : 'feature.ride.part.editLook'),
+            action: () => callbacks.editLook?.(),
+          },
+        ]
       : [];
   if (model.body !== null) {
     const detach = callbacks.detach;

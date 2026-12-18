@@ -16,6 +16,7 @@ import { RolePermissionService } from '@axe/application/permission/role-permissi
 import { ImageService } from '@axe/application/storage/image.service';
 import { ObjectChangeService } from '@axe/application/sync/object-change.service';
 import { PieceLinksService } from '@axe/application/tabletop/piece-links.service';
+import { PiecePartsService } from '@axe/application/tabletop/piece-parts.service';
 import { TablePiecesService } from '@axe/application/tabletop/table-pieces.service';
 import { SnackbarService } from '@axe/application/ui/snackbar.service';
 import { GameObject } from '@axe/core/sync/game-object';
@@ -32,6 +33,7 @@ import {
   partLayerOf,
   type PartMask,
   partMaskOf,
+  rectanglePartMask,
   writePartLayer,
   writePartMask,
 } from '@axe/domain/character/part-look';
@@ -75,6 +77,7 @@ interface EditedPart {
 export class PartLookEditorComponent {
   private readonly objectStore = inject(ObjectStore);
   private readonly objectChange = inject(ObjectChangeService);
+  private readonly pieceParts = inject(PiecePartsService);
   private readonly links = inject(PieceLinksService);
   private readonly images = inject(ImageService);
   private readonly rolePermission = inject(RolePermissionService);
@@ -89,6 +92,8 @@ export class PartLookEditorComponent {
   readonly partIdentifier = signal('');
   readonly mode = signal<PartLookMode>('layer');
   readonly brushWidth = signal(0.1);
+  readonly rectangle = signal(false);
+  private anchor: { x: number; y: number; mask: PartMask } | null = null;
   readonly erasing = signal(false);
 
   protected readonly brushRange = BRUSH_WIDTH_RANGE;
@@ -96,6 +101,7 @@ export class PartLookEditorComponent {
    * Whether this reader may work on the parts: of a body they may handle (`RolePermissionService.canHandle`),
    * which the parts answer as.
    */
+  protected readonly canAdd = computed(() => this.canEdit() && this.rolePermission.canMake('thing'));
   protected readonly canEdit = computed(() => this.rolePermission.canHandle(this.body()));
 
   /** A layer or a painting being worked on and not yet let go of, which shows in place of the part's own. */
@@ -337,6 +343,18 @@ export class PartLookEditorComponent {
     this.draftFaces.set(next);
   }
 
+  protected addPart(input: HTMLInputElement): void {
+    const body = this.body();
+    if (!body || !this.canEdit()) return;
+    const part = this.pieceParts.createPart(body, input.value);
+    if (!part) return;
+    input.value = '';
+    this.choose(part.identifier);
+    this.mode.set('paint');
+    this.rectangle.set(true);
+    this.erasing.set(false);
+  }
+
   protected choose(id: string): void {
     this.partIdentifier.set(id);
     this.draftLayer.set(null);
@@ -417,7 +435,9 @@ export class PartLookEditorComponent {
     event.preventDefault();
     (event.target as Element).setPointerCapture?.(event.pointerId);
     this.painting = true;
-    this.draftMask.set(chosen.mask ?? emptyPartMask());
+    const mask = chosen.mask ?? emptyPartMask();
+    this.anchor = this.rectangle() ? { ...this.pointOf(event), mask } : null;
+    this.draftMask.set(mask);
     this.paintAt(event);
   }
 
@@ -428,6 +448,7 @@ export class PartLookEditorComponent {
   protected letGoOfPaint(): void {
     if (!this.painting) return;
     this.painting = false;
+    this.anchor = null;
     const draft = this.draftMask();
     this.draftMask.set(null);
     const part = this.chosenPiece();
@@ -438,6 +459,10 @@ export class PartLookEditorComponent {
     const mask = this.draftMask();
     if (!mask) return;
     const at = this.pointOf(event);
+    if (this.anchor) {
+      this.draftMask.set(rectanglePartMask(this.anchor.mask, this.anchor, at, !this.erasing()));
+      return;
+    }
     this.draftMask.set(paintPartMask(mask, at.x, at.y, this.brushWidth(), !this.erasing()));
   }
 

@@ -57,6 +57,24 @@ export interface PartMask {
   readonly cells: Uint8Array;
 }
 
+/** Fill the dragged area from the original mask so reversing a drag leaves no trail. */
+export function rectanglePartMask(
+  mask: PartMask,
+  start: { x: number; y: number },
+  end: { x: number; y: number },
+  paint: boolean
+): PartMask {
+  const size = mask.size;
+  const cells = mask.cells.slice();
+  const index = (point: number) => Math.max(0, Math.min(size - 1, Math.floor(point * size)));
+  const left = index(Math.min(start.x, end.x));
+  const right = index(Math.max(start.x, end.x));
+  const top = index(Math.min(start.y, end.y));
+  const bottom = index(Math.max(start.y, end.y));
+  for (let row = top; row <= bottom; row++) cells.fill(paint ? 1 : 0, row * size + left, row * size + right + 1);
+  return { size, cells };
+}
+
 /** How many cells across and down the grid a part's piece of its body's picture is painted on. */
 export const PART_MASK_SIZE = 96;
 

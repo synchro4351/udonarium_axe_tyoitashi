@@ -24,6 +24,49 @@ async function chooseFrom(page: Page, rightClick: () => Promise<void>, entry: st
 }
 
 test.describe('the parts of a piece', () => {
+  test('splits a single picture into named rectangular parts', async ({ page }, info) => {
+    await waitAppReady(page);
+    await becomeGm(page);
+    await closePanels(page);
+    const body = piece(page, 'キャラクターB');
+    await settle(body);
+    await chooseFrom(page, () => rightClickPiece(body), '部位に分ける');
+    const editor = page.getByTestId('part-look-editor');
+    await expect(editor).toBeVisible({ timeout: 10000 });
+    for (const [name, y] of [
+      ['頭', 0.15],
+      ['胴', 0.5],
+    ] as const) {
+      await editor.getByPlaceholder('部位名').fill(name);
+      await editor.getByTestId('part-look-add').click();
+      await expect(editor.getByTestId('part-look-part').filter({ hasText: name })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      );
+      await expect(editor.getByTestId('part-look-rectangle')).toHaveAttribute('aria-pressed', 'true');
+      const canvas = editor.getByTestId('part-look-paint-layer');
+      await canvas.scrollIntoViewIfNeeded();
+      const box = (await canvas.boundingBox())!;
+      await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * y);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * 0.65, box.y + box.height * (y + 0.25), { steps: 4 });
+      await page.mouse.up();
+      await expect
+        .poll(() =>
+          canvas.evaluate((element: HTMLCanvasElement, top) => {
+            const context = element.getContext('2d')!;
+            return context.getImageData(Math.floor(element.width * 0.4), Math.floor(element.height * (top + 0.1)), 1, 1)
+              .data[3];
+          }, y)
+        )
+        .toBeGreaterThan(0);
+    }
+    await expect(body.locator('[data-body-part]')).toHaveCount(2);
+    await editor.screenshot({ path: info.outputPath('parts.png') });
+    await editor.evaluate((element) => (element.scrollTop = 0));
+    await editor.screenshot({ path: info.outputPath('controls.png') });
+  });
+
   test('makes a piece a part of one it stands on, lists it under the body to aim at, lays its picture over the body, carries it along, and takes it off', async ({
     page,
   }) => {

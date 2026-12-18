@@ -101,6 +101,32 @@ export class PiecePartsService {
     return true;
   }
 
+  /** Create a separate sheet on the same picture, using the normal attachment rules. */
+  createPart(body: GameCharacter, name: string): GameCharacter | null {
+    if (
+      !this.rolePermission.canMake('thing') ||
+      !name.trim() ||
+      !this.rolePermission.canHandle(body) ||
+      !body.isVisibleOnTable ||
+      !this.links.standsAsBody(body)
+    )
+      return null;
+    return GameObject.batch(() => {
+      const part = GameCharacter.create(name.trim(), 1, body.shownImageIdentifier);
+      part.location = { ...body.location };
+      part.posZ = body.posZ;
+      part.owner = body.owner;
+      part.isNpc = body.isNpc;
+      part.stealth = body.stealth;
+      part.disclosureMode = body.disclosureMode;
+      part.disclosureUserIds = [...body.disclosureUserIds];
+      this.links.standAt(part, body);
+      if (this.attach(part, body)) return part;
+      part.destroy();
+      return null;
+    });
+  }
+
   /** How a piece is drawn on its body: laid over its picture, painted on it, and painted on its model's faces. */
   lookOf(part: GameCharacter): PartLookWritten {
     return { layer: part.partLayer, mask: part.partMask, faces: part.partFaces };

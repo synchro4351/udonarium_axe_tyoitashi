@@ -11,6 +11,7 @@ import {
   partFacesOn,
   partLayerOf,
   partMaskOf,
+  rectanglePartMask,
   writePartFaces,
   writePartLayer,
   writePartMask,
@@ -180,4 +181,16 @@ describe('the look of a part over its body', () => {
     expect(partAtPicturePoint(parts, 0.9, 0.8, opacity)).toBe('tail');
     expect(partAtPicturePoint(parts, 0.65, 0.8, { ...opacity, body: () => true })).toBeNull();
   });
+});
+
+it('fills and erases a rectangle in either direction without mutating the saved mask', () => {
+  const mask = emptyPartMask(4);
+  const start = { x: 1.2, y: 1 };
+  const end = { x: 0.5, y: 0.5 };
+  const filled = rectanglePartMask(mask, start, end, true);
+  expect(filled.cells.filter(Boolean)).toHaveLength(4);
+  expect(maskCovers(filled, 0.8, 0.8)).toBe(true);
+  expect(maskCovers(filled, 0.4, 0.8)).toBe(false);
+  expect(partMaskOf(writePartMask(filled))).toEqual(filled);
+  expect(rectanglePartMask(filled, end, start, false)).toEqual(mask);
 });

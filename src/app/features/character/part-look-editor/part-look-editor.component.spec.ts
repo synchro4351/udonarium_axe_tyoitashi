@@ -120,6 +120,21 @@ describe('PartLookEditorComponent', () => {
     expect(partLayerOf(tail.partLayer)).toMatchObject({ x: 0.7, y: 0.3 });
   });
 
+  it('previews a rectangle from its anchor and saves only the final area', () => {
+    const { root, fixture } = open(head.identifier);
+    root.querySelector<HTMLButtonElement>('[data-testid="part-look-mode-paint"]')!.click();
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('[data-testid="part-look-rectangle"]')!.click();
+    const canvas = root.querySelector<HTMLCanvasElement>('[data-testid="part-look-paint-layer"]')!;
+    canvas.dispatchEvent(pointer('pointerdown', 20, 10));
+    canvas.dispatchEvent(pointer('pointermove', 190, 90));
+    canvas.dispatchEvent(pointer('pointermove', 100, 50));
+    canvas.dispatchEvent(pointer('pointerup', 100, 50));
+    const mask = partMaskOf(head.partMask)!;
+    expect(maskCovers(mask, 0.2, 0.4)).toBe(true);
+    expect(maskCovers(mask, 0.7, 0.7)).toBe(false);
+  });
+
   it('paints the chosen part’s piece of the body’s picture, and wipes it off', () => {
     const { root, fixture } = open(head.identifier);
     root.querySelector<HTMLButtonElement>('[data-testid="part-look-mode-paint"]')!.click();
