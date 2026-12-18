@@ -5,7 +5,7 @@ import { ObjectChangeService } from '@axe/application/sync/object-change.service
 import { AGENT_BRIDGE_PORT, AGENT_TRUSTED_ORIGINS, type GmEffort } from '@axe/core/agent/agent-protocol';
 import { ChatTabList } from '@axe/domain/chat/chat-tab-list';
 import { AiLinkService } from '@axe/features/ai-link/ai-link.service';
-import { AI_LINK_RELEASES_URL } from '@axe/features/ai-link/ai-link-releases';
+import { BRIDGE_PATH } from '@axe/features/ai-link/ai-link-releases';
 import { AiGmService } from '@axe/features/ai-link/gm/ai-gm.service';
 import type { AiGmMode } from '@axe/features/ai-link/gm/ai-gm-wake';
 import { UiEmptyStateComponent } from '@axe/ui/components/empty-state/empty-state.component';
@@ -36,7 +36,7 @@ export class AiGmPanelComponent {
   private readonly objectChange = inject(ObjectChangeService);
   private readonly tabNames = inject(ChatTabNameService);
 
-  protected readonly releasesUrl = AI_LINK_RELEASES_URL;
+  protected readonly bridgePath = BRIDGE_PATH;
   protected readonly efforts: readonly GmEffort[] = ['low', 'medium', 'high'];
   protected readonly modes: readonly AiGmMode[] = ['respond', 'called'];
   /** The word to the game master being written. */

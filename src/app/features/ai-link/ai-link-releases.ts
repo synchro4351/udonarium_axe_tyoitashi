@@ -1,2 +1,3 @@
-/** Where the bridge is downloaded from. */
-export const AI_LINK_RELEASES_URL = 'https://github.com/Xelltis/udonarium_axe/releases/latest';
+// Resolve against the app base so that subdirectory deployments offer their own matching bridge.
+export const BRIDGE_PATH = 'assets/axe-mcp/axe-mcp.mjs';
+export const EXTENSION_PATH = 'assets/axe-mcp/axe-mcp.mcpb';

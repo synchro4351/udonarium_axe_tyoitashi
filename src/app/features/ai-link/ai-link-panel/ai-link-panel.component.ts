@@ -1,14 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { AgentPersonaService } from '@axe/application/agent/agent-persona.service';
 import { AgentToolRunner } from '@axe/application/agent/agent-tool-runner.service';
 import { type AiLinkTab, AiLinkViewService } from '@axe/application/agent/ai-link-view.service';
 import { RolePermissionService } from '@axe/application/permission/role-permission.service';
+import { ImageService } from '@axe/application/storage/image.service';
+import { ModalService } from '@axe/application/ui/modal.service';
 import { AGENT_BRIDGE_PORT, AGENT_TRUSTED_ORIGINS, type AgentScope } from '@axe/core/agent/agent-protocol';
 import { agentToolOf } from '@axe/core/agent/agent-tools';
 import { canRoleEdit } from '@axe/domain/peer/peer-role';
 import { AiLinkService } from '@axe/features/ai-link/ai-link.service';
-import { AI_LINK_RELEASES_URL } from '@axe/features/ai-link/ai-link-releases';
+import { BRIDGE_PATH, EXTENSION_PATH } from '@axe/features/ai-link/ai-link-releases';
 import { AiGmPanelComponent } from '@axe/features/ai-link/gm/ai-gm-panel/ai-gm-panel.component';
 import { UiEmptyStateComponent } from '@axe/ui/components/empty-state/empty-state.component';
+import { FileSelecterComponent } from '@axe/ui/components/file-selecter/file-selecter.component';
+import { SafePipe } from '@axe/ui/pipes/safe.pipe';
 import { TranslocoModule } from '@jsverse/transloco';
 
 /** What the panel says of where the link stands, by the i18n key under feature.aiLink.state. */
@@ -24,12 +29,38 @@ export type AiLinkStateKey = 'idle' | 'connecting' | 'connected' | 'unreachable'
   selector: 'ai-link-panel',
   templateUrl: './ai-link-panel.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslocoModule, AiGmPanelComponent, UiEmptyStateComponent],
+  imports: [SafePipe, TranslocoModule, AiGmPanelComponent, UiEmptyStateComponent],
   host: { class: 'block h-full' },
 })
 export class AiLinkPanelComponent {
   protected readonly link = inject(AiLinkService);
   protected readonly runner = inject(AgentToolRunner);
+  protected readonly persona = inject(AgentPersonaService);
+  private readonly modal = inject(ModalService);
+  private readonly images = inject(ImageService);
+
+  /** The picture of the AI's face, empty while none is chosen. */
+  protected personaFaceUrl(): string {
+    const identifier = this.persona.imageIdentifier();
+    return identifier ? this.images.getSkeletonOr(identifier).url : '';
+  }
+
+  protected setPersonaName(event: Event): void {
+    this.persona.setName((event.target as HTMLInputElement).value);
+  }
+
+  /** Picks a picture from the room's for the AI's face. */
+  protected pickPersonaFace(): void {
+    void this.modal.open<string>(FileSelecterComponent).then((identifier) => {
+      if (!identifier) return;
+      this.persona.setImage(identifier);
+    });
+  }
+
+  protected clearPersonaFace(): void {
+    this.persona.setImage('');
+  }
+
   private readonly permission = inject(RolePermissionService);
 
   protected readonly view = inject(AiLinkViewService);
@@ -38,7 +69,8 @@ export class AiLinkPanelComponent {
   protected readonly scopes: readonly AgentScope[] = ['read', 'write'];
   /** The half of the panel shown. */
   protected readonly tab = this.view.tab;
-  protected readonly releasesUrl = AI_LINK_RELEASES_URL;
+  protected readonly bridgePath = BRIDGE_PATH;
+  protected readonly extensionPath = EXTENSION_PATH;
   /** Which command was copied last, to say so beside it. */
   protected readonly copied = signal<'code' | 'desktop' | null>(null);
 

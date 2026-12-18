@@ -190,6 +190,21 @@ export const AGENT_TOOLS: readonly AgentToolDefinition[] = [
     input: input({}),
   },
   {
+    name: 'list_stamps',
+    title: 'Find stamps',
+    access: 'read',
+    description:
+      'List up to 200 stamps this seat may send, optionally searching translated labels, keywords and room sets. Returns id and name.',
+    input: input({ query: { type: 'string', maxLength: 200 } }),
+  },
+  {
+    name: 'list_layouts',
+    title: 'List saved layouts',
+    access: 'read',
+    description: 'List saved panel layout ids, names and panel counts on this device.',
+    input: input({}),
+  },
+  {
     name: 'read_chat',
     title: 'Read the chat',
     access: 'read',
@@ -376,6 +391,27 @@ export const AGENT_TOOLS: readonly AgentToolDefinition[] = [
     description:
       'Read a thing of a kind: its id, name and every field this seat is shown. A field kept from this seat is left out. For a kind with only one thing, the id may be left out.',
     input: input({ kind: KIND, id: OBJECT_ID }, ['kind']),
+  },
+  {
+    name: 'send_stamp',
+    title: 'Send a stamp',
+    access: 'write',
+    description: 'Send a stamp from list_stamps to a chat tab as this seat or its speaker.',
+    input: input({ stamp: { type: 'string', minLength: 1 }, tab: TAB, as: SPEAKER }, ['stamp']),
+  },
+  {
+    name: 'offer_layout',
+    title: 'Offer a panel layout',
+    access: 'write',
+    description: 'Offer a saved layout from list_layouts through chat. Each recipient chooses whether to use it.',
+    input: input({ id: { type: 'string', minLength: 1 } }, ['id']),
+  },
+  {
+    name: 'offer_hotbar',
+    title: 'Offer a hotbar page',
+    access: 'write',
+    description: 'Offer one page of this seat’s hotbar in chat. Page numbers start at 1.',
+    input: input({ page: { type: 'integer', minimum: 1, maximum: 5 } }, ['page']),
   },
   {
     name: 'send_chat',

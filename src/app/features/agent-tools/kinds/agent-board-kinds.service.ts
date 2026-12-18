@@ -1084,6 +1084,21 @@ export class AgentBoardKinds {
           run: (args) => this.tileMasks(args),
         },
         {
+          name: 'scratch',
+          description:
+            'Open the mask cells overlapping a stretch of squares, or cover them again with open=false. Skips masks being scratched by a seat. Returns the number of changed cells.',
+          access: 'write',
+          input: objectInput(
+            {
+              ...MASK_STRETCH,
+              open: { type: 'boolean' },
+              name: { type: 'string', maxLength: 100, description: 'Only masks with this name prefix.' },
+            },
+            ['from', 'to']
+          ),
+          run: (args) => this.scratchMasks(args),
+        },
+        {
           name: 'clear',
           description:
             'Takes away every mask on the table in view that lies over any square of a stretch, as deleting each from its menu does, or only those whose name starts with the name given. Not on a table of hexes. Answers how many were taken away.',
@@ -1143,11 +1158,7 @@ export class AgentBoardKinds {
     });
   }
 
-  /**
-   * Takes away the masks on the table in view lying over any square of a stretch, those whose name
-   * starts with the name given where one is, as the menu deletes each.
-   */
-  private clearMasks(args: AgentArgs): unknown {
+  private masksInStretch(args: AgentArgs) {
     const stretch = this.maskStretch(args);
     const table = this.tabletop.currentTable;
     const square = this.views.grid(table).sizePx;
@@ -1159,7 +1170,7 @@ export class AgentBoardKinds {
       bottom: Math.min(stretch.south * square, table.height * cell),
     };
     const prefix = typeof args['name'] === 'string' ? args['name'].trim() : '';
-    const cleared = this.tabletop.tableMasks.filter(
+    const masks = this.tabletop.tableMasks.filter(
       (mask) =>
         mask.name.startsWith(prefix) &&
         rectsOverlap(over, {
@@ -1169,6 +1180,43 @@ export class AgentBoardKinds {
           bottom: mask.location.y + mask.height * cell,
         })
     );
+    return { masks, over, cell };
+  }
+
+  private scratchMasks(args: AgentArgs) {
+    const { masks, over, cell } = this.masksInStretch(args);
+    let changed = 0;
+    GameObject.batch(() => {
+      for (const mask of masks) {
+        if (mask.owner || mask.scratchingGrids) continue;
+        const cells = new Set(mask.scratchedGrids.split(',').filter(Boolean));
+        const before = cells.size;
+        const left = Math.max(0, Math.floor((over.left - mask.location.x) / cell));
+        const top = Math.max(0, Math.floor((over.top - mask.location.y) / cell));
+        const right = Math.min(mask.width, Math.ceil((over.right - mask.location.x) / cell));
+        const bottom = Math.min(mask.height, Math.ceil((over.bottom - mask.location.y) / cell));
+        for (let x = left; x < right; x++) {
+          for (let y = top; y < bottom; y++) {
+            const key = x + ':' + y;
+            if (args['open'] === false) cells.delete(key);
+            else cells.add(key);
+          }
+        }
+        if (cells.size === before) continue;
+        changed += Math.abs(cells.size - before);
+        mask.scratchedGrids = [...cells].sort().join(',');
+        mask.update();
+      }
+    });
+    return { changed };
+  }
+
+  /**
+   * Takes away the masks on the table in view lying over any square of a stretch, those whose name
+   * starts with the name given where one is, as the menu deletes each.
+   */
+  private clearMasks(args: AgentArgs): unknown {
+    const { masks: cleared } = this.masksInStretch(args);
     GameObject.batch(() => {
       for (const mask of cleared) mask.destroy();
     });

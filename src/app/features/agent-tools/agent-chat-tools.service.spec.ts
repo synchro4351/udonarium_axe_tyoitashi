@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { AgentActivity } from '@axe/application/agent/agent-activity.service';
+import { AgentPersonaService } from '@axe/application/agent/agent-persona.service';
 import { AgentViews } from '@axe/application/agent/agent-views.service';
 import { ChatMessageService } from '@axe/application/chat/chat-message.service';
+import { StampRulesService } from '@axe/application/chat/stamp-rules.service';
 import { diceRolled$ } from '@axe/core/event/domain-events';
 import { Network } from '@axe/core/network/network';
 import type { IPeerContext } from '@axe/core/network/peer-context';
@@ -17,6 +19,7 @@ import { PeerRole } from '@axe/domain/peer/peer-role';
 import { GameTable } from '@axe/domain/tabletop/game-table';
 import { TableSelecter } from '@axe/domain/tabletop/table-selecter';
 import { AgentChatTools, type AgentSaid } from '@axe/features/agent-tools/agent-chat-tools.service';
+import { PanelLayoutService } from '@axe/features/panels/panel-layout.service';
 import { keepPlayersToOwnPieces, sitAsPlayerInRoom } from '@axe/testing/play-limits-stub';
 import { TEST_PROVIDERS } from '@axe/testing/test-providers';
 import type GameSystemClass from 'bcdice/lib/game_system';
@@ -79,6 +82,45 @@ describe('AgentChatTools', () => {
     for (const object of ObjectStore.instance.getObjects()) ObjectStore.instance.remove(object);
   });
 
+  it('uses the chosen AI name only for its own lines', async () => {
+    const persona = TestBed.inject(AgentPersonaService);
+    try {
+      persona.setName('Guide');
+      await call('send_chat', { text: 'Welcome' });
+      expect(said()[0].name).toBe('Guide');
+      expect(said()[0].isByAi).toBe(true);
+      expect(PeerCursor.myCursor.name).toBe('AI GM');
+    } finally {
+      persona.setName('');
+    }
+  });
+  it('sends only listed stamps with the AI mark', () => {
+    const stamps = tools.handlers['list_stamps']({}, { signal }) as { id: string }[];
+    expect(stamps.length).toBeGreaterThan(0);
+    expect(() => call('send_stamp', { stamp: 'missing' })).toThrow(/available stamp/);
+    call('send_stamp', { stamp: stamps[0].id });
+    expect(said()).toHaveLength(1);
+    expect(said()[0].isByAi).toBe(true);
+  });
+  it('checks the room again when sending a stamp found earlier', () => {
+    const stamps = tools.handlers['list_stamps']({}, { signal }) as { id: string }[];
+    vi.spyOn(TestBed.inject(StampRulesService), 'allows').mockReturnValue(false);
+    expect(tools.handlers['list_stamps']({}, { signal })).toEqual([]);
+    expect(() => call('send_stamp', { stamp: stamps[0].id })).toThrow(/available stamp/);
+    expect(said()).toHaveLength(0);
+  });
+  it('lists layout summaries and marks the offered layout as AI words', () => {
+    const service = TestBed.inject(PanelLayoutService);
+    vi.spyOn(service, 'layouts').mockReturnValue([{ id: 'abc', name: 'Battle', frames: [] }]);
+    expect(tools.handlers['list_layouts']({}, { signal })).toEqual([{ id: 'abc', name: 'Battle', count: 0 }]);
+    call('offer_layout', { id: 'abc' });
+    expect(said()[0].isByAi).toBe(true);
+  });
+  it('refuses missing layouts and out-of-range pages without sending', () => {
+    expect(() => call('offer_layout', { id: 'missing' })).toThrow(/existing layout/);
+    expect(() => call('offer_hotbar', { page: 0 })).toThrow(/Invalid page/);
+    expect(said()).toHaveLength(0);
+  });
   it('says a line as the seat, marked for everyone as the AI’s, and waits for no dice where it rolls none', async () => {
     const result = await call('send_chat', { text: 'ようこそ、冒険者たち' });
 

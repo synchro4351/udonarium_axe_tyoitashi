@@ -58,6 +58,8 @@ describe('AGENT_TOOLS', () => {
       'list_pieces',
       'get_piece',
       'get_turn_order',
+      'list_stamps',
+      'list_layouts',
       'read_chat',
       'check_chat',
       'list_assets',

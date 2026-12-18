@@ -4,6 +4,7 @@ import type { AgentActivityState } from '@axe/application/agent/agent-activity.s
 import { AgentToolRunner } from '@axe/application/agent/agent-tool-runner.service';
 import { AiLinkViewService } from '@axe/application/agent/ai-link-view.service';
 import { RolePermissionService } from '@axe/application/permission/role-permission.service';
+import { ImageService } from '@axe/application/storage/image.service';
 import type { AgentLinkState } from '@axe/core/agent/agent-bridge-client';
 import type { AgentScope } from '@axe/core/agent/agent-protocol';
 import { PeerRole } from '@axe/domain/peer/peer-role';
@@ -47,6 +48,7 @@ describe('AiLinkPanelComponent', () => {
     TestBed.configureTestingModule({
       imports: [AiLinkPanelComponent],
       providers: [
+        { provide: ImageService, useValue: { getSkeletonOr: () => ({ url: '' }) } },
         { provide: AiLinkService, useValue: link },
         { provide: RolePermissionService, useValue: { role: () => role } },
       ],
@@ -140,6 +142,7 @@ describe('AiLinkPanelComponent', () => {
     TestBed.configureTestingModule({
       imports: [AiLinkPanelComponent],
       providers: [
+        { provide: ImageService, useValue: { getSkeletonOr: () => ({ url: '' }) } },
         { provide: AiLinkService, useValue: link },
         { provide: RolePermissionService, useValue: { role: () => role } },
       ],
@@ -213,6 +216,10 @@ describe('AiLinkPanelComponent', () => {
 
   it('writes the setup for this page, naming it to the bridge where the bridge does not know it', async () => {
     const host = await panel();
+    for (const file of ['axe-mcp.mjs', 'axe-mcp.mcpb']) {
+      const link = host.querySelector<HTMLAnchorElement>(`a[download="${file}"]`);
+      expect(link?.getAttribute('href')).toBe('assets/axe-mcp/' + file);
+    }
     const origin = globalThis.location.origin;
 
     expect(text(host, 'ai-link-claude-code')).toBe(

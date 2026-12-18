@@ -4,7 +4,12 @@ import type { AgentHandler } from '@axe/application/agent/agent-tool-runner.serv
 import { type AgentChatLine, AgentViews } from '@axe/application/agent/agent-views.service';
 import { ChatLintService } from '@axe/application/chat/chat-lint.service';
 import { ChatMessageService } from '@axe/application/chat/chat-message.service';
+import { type ChatOfferSent, ChatOfferService } from '@axe/application/chat/chat-offer.service';
 import { ChatSpeakerService } from '@axe/application/chat/chat-speaker.service';
+import { StampPackService } from '@axe/application/chat/stamp-pack.service';
+import { StampRulesService } from '@axe/application/chat/stamp-rules.service';
+import { stampLabel, stampSearchWords, stampWords } from '@axe/application/chat/stamp-words';
+import { HotbarOfferService } from '@axe/application/hotbar/hotbar-offer.service';
 import { TRANSLATE_FN } from '@axe/application/i18n/translate.token';
 import { ObjectChangeService } from '@axe/application/sync/object-change.service';
 import { AgentToolError } from '@axe/core/agent/agent-error';
@@ -14,15 +19,20 @@ import { ChatMessage } from '@axe/domain/chat/chat-message';
 import { composeChatOutgoing } from '@axe/domain/chat/chat-outgoing';
 import type { ChatTab } from '@axe/domain/chat/chat-tab';
 import { canRoleSpeakTab } from '@axe/domain/chat/chat-tab-permission';
+import { BUILTIN_STAMPS } from '@axe/domain/chat/stamp-catalog';
+import { searchStamps } from '@axe/domain/chat/stamp-search';
 import type { ChatDiagnostic } from '@axe/domain/chat-syntax/chat-lint';
 import { lintFindingText } from '@axe/domain/chat-syntax/chat-lint-message';
 import { DiceBot } from '@axe/domain/dice/dice-bot';
 import { readRollLine, rollableText } from '@axe/domain/dice/dice-roll-line';
+import { HOTBAR_PAGES } from '@axe/domain/hotbar/hotbar-size';
 import { PeerCursor } from '@axe/domain/peer/peer-cursor';
 import { readTurnChatCommand, turnChatCommandRest } from '@axe/domain/tabletop/turn-chat-command';
+import { panelLayoutSize } from '@axe/domain/ui/panel-layout';
 import { findOne, textArg } from '@axe/features/agent-tools/agent-lookup';
 import { AgentReadTools } from '@axe/features/agent-tools/agent-read-tools.service';
 import { ChatSendService } from '@axe/features/chat/chat-send.service';
+import { PanelLayoutService } from '@axe/features/panels/panel-layout.service';
 import type GameSystemClass from 'bcdice/lib/game_system';
 
 /** How long a line that rolls waits for the dice bot's answers before it is returned with what came. */
@@ -80,7 +90,66 @@ export class AgentChatTools {
   private readonly t = inject(TRANSLATE_FN);
   private readonly activity = inject(AgentActivity);
 
+  private readonly packs = inject(StampPackService);
+  private readonly rules = inject(StampRulesService);
+  private readonly layouts = inject(PanelLayoutService);
+  private readonly offers = inject(ChatOfferService);
+  private readonly bars = inject(HotbarOfferService);
+
+  private stamps(query: string) {
+    const room = this.packs.packs().flatMap((pack) => pack.stamps);
+    const ids = searchStamps(query, (stamp) => stampSearchWords(stamp, this.t), room) ?? [
+      ...BUILTIN_STAMPS.map((stamp) => stamp.id),
+      ...room.map((stamp) => stamp.stampId),
+    ];
+    return [...new Set(ids)].filter((id) => this.rules.allows('line', id));
+  }
+  private offer(send: () => ChatOfferSent) {
+    const result = this.chat.asAiWords(send);
+    if ('refused' in result) throw new AgentToolError('invalid_input', 'Offer refused: ' + result.refused);
+    return { sent: result.sent.identifier };
+  }
   readonly handlers: Readonly<Record<string, AgentHandler>> = {
+    list_stamps: (args) =>
+      this.stamps(textArg(args, 'query'))
+        .slice(0, 200)
+        .map((id) => ({ id, name: stampLabel(id, this.t, (img) => this.packs.nameOf(img)) })),
+    send_stamp: (args) => {
+      const id = textArg(args, 'stamp');
+      if (!this.stamps('').includes(id))
+        throw new AgentToolError('invalid_input', 'Choose an available stamp from list_stamps.');
+      const tab = this.spokenIn(textArg(args, 'tab'));
+      const speaker = this.speakerOf(textArg(args, 'as'));
+      const message = this.chat.asAiWords(() =>
+        this.chat.sendStamp(
+          tab,
+          id,
+          stampWords(id, this.t, (img) => this.packs.nameOf(img)),
+          speaker
+        )
+      );
+      if (!message) throw new AgentToolError('invalid_input', 'The stamp could not be sent.');
+      return { sent: message.identifier };
+    },
+    list_layouts: () =>
+      this.layouts.layouts().map((layout) => ({ id: layout.id, name: layout.name, count: panelLayoutSize(layout) })),
+    offer_layout: (args) => {
+      const layout = this.layouts.layouts().find((item) => item.id === textArg(args, 'id'));
+      if (!layout) throw new AgentToolError('invalid_input', 'Choose an existing layout from list_layouts.');
+      return this.offer(() =>
+        this.offers.handRound(
+          'panelLayout',
+          this.layouts.offerOf(layout),
+          this.t('feature.chatOffer.words.panelLayout', { name: layout.name, count: panelLayoutSize(layout) })
+        )
+      );
+    },
+    offer_hotbar: (args) => {
+      const page = args['page'];
+      if (typeof page !== 'number' || !Number.isInteger(page) || page < 1 || page > HOTBAR_PAGES)
+        throw new AgentToolError('invalid_input', 'Invalid page.');
+      return this.offer(() => this.bars.sharePage(page - 1));
+    },
     send_chat: (args, { signal }) =>
       this.say(textArg(args, 'text'), textArg(args, 'as'), textArg(args, 'tab'), textArg(args, 'to'), signal, true),
     roll_dice: async (args, { signal }) => {

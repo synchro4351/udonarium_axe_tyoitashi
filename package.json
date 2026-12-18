@@ -6,8 +6,8 @@
     "ng": "ng",
     "start": "ng serve",
     "start:voice": "ng serve --configuration voice",
-    "build": "ng build && node scripts/check-experimental-voice.mjs absent && node scripts/stamp-app-version.mjs && node scripts/copy-default-config.mjs && node scripts/zip-dist.mjs",
-    "build:experimental": "ng build --configuration production,voice && node scripts/check-experimental-voice.mjs present && node scripts/stamp-app-version.mjs && node scripts/copy-default-config.mjs && node scripts/zip-dist.mjs experimental-voice",
+    "build": "ng build && node scripts/check-experimental-voice.mjs absent && node scripts/stamp-app-version.mjs && node scripts/copy-default-config.mjs && npm run package:bridge && node scripts/zip-dist.mjs",
+    "build:experimental": "ng build --configuration production,voice && node scripts/check-experimental-voice.mjs present && node scripts/stamp-app-version.mjs && node scripts/copy-default-config.mjs && npm run package:bridge && node scripts/zip-dist.mjs experimental-voice",
     "test": "ng test",
     "lint": "ng lint",
     "format": "prettier --write .",
@@ -16,6 +16,7 @@
     "e2e:ui": "ng build && playwright test --ui",
     "e2e:serve": "node e2e/serve-dist.mjs",
     "e2e:related": "node scripts/e2e-related.mjs --run --build",
+    "package:bridge": "npm run build:mcp && npm run build:mcpb && node scripts/copy-bridge.mjs",
     "build:mcp": "npm run build -w tools/axe-mcp",
     "build:mcpb": "npm run build:mcpb -w tools/axe-mcp",
     "test:mcp": "npm test -w tools/axe-mcp"

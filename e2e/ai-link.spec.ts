@@ -35,13 +35,16 @@ test.describe('linking an AI', () => {
       await expect(panel.getByTestId('ai-link-state')).toHaveAttribute('data-state', 'idle');
 
       // Read only at first: the AI may look, and is refused a line.
+      const persona = panel.getByTestId('ai-link-persona-name');
+      await persona.fill('Guide');
+      await persona.press('Tab');
       const portInput = panel.getByTestId('ai-link-port');
       await portInput.fill(String(port));
       await portInput.press('Tab');
       await panel.getByTestId('ai-link-toggle').click();
       await expect(panel.getByTestId('ai-link-state')).toHaveAttribute('data-state', 'connected', { timeout: 15000 });
       expect(answerOf(await client.callTool({ name: 'get_room', arguments: {} }))).toMatchObject({
-        seat: { may_change: true },
+        seat: { may_change: true, ai_name: 'Guide' },
       });
       const refused = await client.callTool({ name: 'send_chat', arguments: { text: 'まだ話せない' } });
       expect(refused.isError).toBe(true);
@@ -49,7 +52,7 @@ test.describe('linking an AI', () => {
       // Let it act, and it speaks for everyone to see, marked as the AI's.
       await panel.getByTestId('ai-link-scope-write').check();
       const said = answerOf(await client.callTool({ name: 'send_chat', arguments: { text: 'ようこそ、冒険者たち' } }));
-      expect(said).toMatchObject({ lines: [{ text: 'ようこそ、冒険者たち', by_ai: true }] });
+      expect(said).toMatchObject({ lines: [{ text: 'ようこそ、冒険者たち', by_ai: true, speaker: 'Guide' }] });
       await expect(page.getByTestId('chat-message-ai').first()).toBeAttached({ timeout: 10000 });
 
       const pieces = answerOf(await client.callTool({ name: 'list_pieces', arguments: {} })) as unknown as {
@@ -63,6 +66,13 @@ test.describe('linking an AI', () => {
       ).toMatchObject({ square: target });
 
       await expect(panel.getByTestId('ai-link-history-entry')).toHaveCount(3);
+      const stamps = answerOf(await client.callTool({ name: 'list_stamps', arguments: {} })) as unknown as {
+        id: string;
+      }[];
+      expect(stamps.length).toBeGreaterThan(0);
+      expect(answerOf(await client.callTool({ name: 'send_stamp', arguments: { stamp: stamps[0].id } }))).toMatchObject(
+        { sent: expect.any(String) }
+      );
       await panel.getByTestId('ai-link-toggle').click();
       await expect(panel.getByTestId('ai-link-state')).toHaveAttribute('data-state', 'idle');
     } finally {

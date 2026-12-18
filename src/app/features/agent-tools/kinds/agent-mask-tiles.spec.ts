@@ -164,6 +164,21 @@ describe('table-mask actions on the whole kind', () => {
     expect(masks()).toEqual([]);
   });
 
+  it('opens and restores only the covered cells and leaves an active scratch alone', async () => {
+    act('tile', { from: { col: 1, row: 1 }, to: { col: 4, row: 2 }, size: 2, name: 'Fog' });
+    await delay();
+    const area = { from: { col: 3, row: 2 }, to: { col: 2, row: 2 } };
+    expect(act('scratch', area)).toEqual({ changed: 2 });
+    expect(
+      masks()
+        .map((mask) => mask.scratchedGrids)
+        .sort()
+    ).toEqual(['0:1', '1:1']);
+    expect(act('scratch', area)).toEqual({ changed: 0 });
+    masks()[0].owner = 'busy';
+    expect(act('scratch', { ...area, open: false })).toEqual({ changed: 1 });
+    expect(masks()[0].scratchedGrids).not.toBe('');
+  });
   it('takes away the masks lying over any square of a stretch, or only those whose name starts as given', async () => {
     act('tile', { from: { col: 1, row: 1 }, to: { col: 4, row: 1 }, name: '霧' });
     act('tile', { from: { col: 1, row: 2 }, to: { col: 4, row: 2 }, name: '壁' });
@@ -188,6 +203,7 @@ describe('table-mask actions on the whole kind', () => {
 
     expect(described.actions).toEqual([
       expect.objectContaining({ name: 'tile', whole_kind: true, by: 'write' }),
+      expect.objectContaining({ name: 'scratch', whole_kind: true, by: 'write' }),
       expect.objectContaining({ name: 'clear', whole_kind: true, by: 'write', destructive: true }),
     ]);
     expect(() =>
