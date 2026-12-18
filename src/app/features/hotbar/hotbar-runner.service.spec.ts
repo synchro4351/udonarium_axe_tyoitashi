@@ -6,6 +6,7 @@ import { EffectCastService } from '@axe/application/effect/effect-cast.service';
 import { EffectLibraryService } from '@axe/application/effect/effect-library.service';
 import { EffectTargetingService } from '@axe/application/effect/effect-targeting.service';
 import { CutInService } from '@axe/application/media/cut-in.service';
+import { NamedCueService } from '@axe/application/media/named-cue.service';
 import { BoardSceneService } from '@axe/application/tabletop/board-scene.service';
 import { FirstPersonService } from '@axe/application/tabletop/first-person.service';
 import { PiecePlaceService } from '@axe/application/tabletop/piece-place.service';
@@ -34,6 +35,11 @@ import { PeerCursor } from '@axe/domain/peer/peer-cursor';
 import { PeerRole } from '@axe/domain/peer/peer-role';
 import { BoardScene } from '@axe/domain/scene/board-scene';
 import { CONCEALED_LOCATION } from '@axe/domain/tabletop/board-switch/concealed-place';
+import {
+  defaultSwitchDefinition,
+  encodeSwitchDefinition,
+  newSwitchAction,
+} from '@axe/domain/tabletop/board-switch/switch-definition';
 import { GameTable } from '@axe/domain/tabletop/game-table';
 import { RangeArea } from '@axe/domain/tabletop/range';
 import { menuCommandOf } from '@axe/domain/ui/menu-command';
@@ -607,6 +613,76 @@ describe('HotbarRunnerService', () => {
 
       expect(run(group, null)).toEqual({ ok: true });
       expect(request.mock.calls.map((call) => call[0])).toEqual(['二つ目', '一つ目']);
+    });
+
+    it('rejects an imported group with a privileged board action', () => {
+      const actions = encodeSwitchDefinition({
+        ...defaultSwitchDefinition(),
+        actions: [newSwitchAction('removeSelf')],
+      });
+      expect(run(slotOf('group', '', { kind: 'group', steps: [], actions }), null)).toEqual({
+        ok: false,
+        reason: 'notAllowed',
+      });
+    });
+
+    it('does not carry a delayed cue over to a different hotbar', async () => {
+      vi.useFakeTimers();
+      try {
+        Hotbar.ensureMine();
+        const play = vi.spyOn(TestBed.inject(NamedCueService), 'playSound').mockReturnValue(true);
+        const actions = encodeSwitchDefinition({
+          ...defaultSwitchDefinition(),
+          actions: [
+            { ...newSwitchAction('sound'), name: 'first' },
+            { ...newSwitchAction('sound'), name: 'later', delayMs: 500 },
+          ],
+        });
+        expect(run(slotOf('group', '', { kind: 'group', steps: [], actions }), null)).toEqual({ ok: true });
+        expect(play).toHaveBeenCalledWith('first');
+        vi.spyOn(Hotbar, 'mine').mockReturnValue(null);
+        await vi.advanceTimersByTimeAsync(600);
+        expect(play).toHaveBeenCalledTimes(1);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+    it('does the switch actions written into a group after its slots, with none of their own needed', () => {
+      const hotbar = Hotbar.ensureMine()!;
+      const first = emptyHotbarSlotDraft('prefill');
+      first.value = '一つ目';
+      hotbar.put(0, 1, first);
+      const runActions = vi
+        .spyOn(
+          TestBed.inject(HotbarRunnerService) as unknown as {
+            runActions(
+              definition: ReturnType<typeof defaultSwitchDefinition>,
+              actor: GameCharacter | null
+            ): Promise<void>;
+          },
+          'runActions'
+        )
+        .mockResolvedValue();
+      const actions = encodeSwitchDefinition({
+        ...defaultSwitchDefinition(),
+        actions: [{ ...newSwitchAction('say'), text: '続けて言う' }],
+      });
+
+      const withSlot = slotOf('group', '', {
+        kind: 'group',
+        steps: [{ page: 0, slotIndex: 1, slotIdentifier: '', delayMs: 0 }],
+        actions,
+      });
+      expect(run(withSlot, character)).toEqual({ ok: true });
+      expect(runActions).toHaveBeenCalledTimes(1);
+      const [definition, actor] = runActions.mock.calls[0];
+      expect(definition.actions.map((action) => (action.kind === 'say' ? action.text : ''))).toEqual(['続けて言う']);
+      expect(actor).toBe(character);
+
+      const alone = slotOf('group', '', { kind: 'group', steps: [], actions });
+      expect(run(alone, null)).toEqual({ ok: true });
+      expect(runActions).toHaveBeenCalledTimes(2);
+      expect(run(slotOf('group', '', { kind: 'group', steps: [] }), null)).toEqual({ ok: false, reason: 'empty' });
     });
 
     it('follows a step to wherever the reader moved the slot it names', () => {

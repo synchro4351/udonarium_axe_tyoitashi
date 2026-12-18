@@ -10,6 +10,7 @@ import { EffectLibraryService } from '@axe/application/effect/effect-library.ser
 import { EffectTargetingService } from '@axe/application/effect/effect-targeting.service';
 import { TRANSLATE_FN } from '@axe/application/i18n/translate.token';
 import { CutInService } from '@axe/application/media/cut-in.service';
+import { NamedCueService } from '@axe/application/media/named-cue.service';
 import { RolePermissionService } from '@axe/application/permission/role-permission.service';
 import { BoardSceneLoader } from '@axe/application/tabletop/board-scene-loader';
 import { FirstPersonService } from '@axe/application/tabletop/first-person.service';
@@ -23,6 +24,7 @@ import { UiSignalService } from '@axe/application/ui/ui-signal.service';
 import { Logger } from '@axe/core/logging/logger';
 import { AudioStorage } from '@axe/core/storage/audio-storage';
 import { ObjectStore } from '@axe/core/sync/object-store';
+import { delay } from '@axe/core/util/delay';
 import { GameCharacter } from '@axe/domain/character/game-character';
 import { canRoleSpeakTab } from '@axe/domain/chat/chat-tab-permission';
 import { decodeRangeShapeField } from '@axe/domain/data/range-shape-field';
@@ -30,6 +32,7 @@ import { EffectField } from '@axe/domain/effect/effect-field';
 import { EffectPreset } from '@axe/domain/effect/effect-preset';
 import { Hotbar } from '@axe/domain/hotbar/hotbar';
 import {
+  HOTBAR_ACTION_KINDS,
   HotbarStep,
   KEEP_INDEX,
   KEEP_SIZE,
@@ -45,6 +48,8 @@ import { CutIn } from '@axe/domain/media/cut-in';
 import { PresetSound, SoundEffect } from '@axe/domain/media/sound-effect';
 import { PeerCursor } from '@axe/domain/peer/peer-cursor';
 import { BoardScene } from '@axe/domain/scene/board-scene';
+import type { SwitchDefinition } from '@axe/domain/tabletop/board-switch/switch-definition';
+import { parseSwitchDefinition } from '@axe/domain/tabletop/board-switch/switch-definition';
 import { RangeArea } from '@axe/domain/tabletop/range';
 import { menuCommandOf } from '@axe/domain/ui/menu-command';
 import { DEFAULT_CHARACTER_PANEL } from '@axe/domain/ui/room-panel';
@@ -76,6 +81,7 @@ function failed(reason: HotbarFailure): HotbarRunResult {
 
 @Injectable({ providedIn: 'root' })
 export class HotbarRunnerService {
+  private readonly cues = inject(NamedCueService);
   private readonly objectStore = inject(ObjectStore);
   private readonly piecePlace = inject(PiecePlaceService);
   private readonly audioStorage = inject(AudioStorage);
@@ -453,7 +459,10 @@ export class HotbarRunnerService {
    */
   private runGroup(slot: HotbarSlot, character: GameCharacter | null): HotbarRunResult {
     const options = slot.options;
-    if (options.kind !== 'group' || options.steps.length < 1) return failed('empty');
+    if (options.kind !== 'group') return failed('empty');
+    const own = parseSwitchDefinition(options.actions ?? '');
+    if (own.actions.some((action) => !HOTBAR_ACTION_KINDS.includes(action.kind))) return failed('notAllowed');
+    if (options.steps.length < 1 && own.actions.length < 1) return failed('empty');
 
     const hotbar = Hotbar.mine();
     if (!hotbar) return failed('empty');
@@ -461,7 +470,7 @@ export class HotbarRunnerService {
     const steps = options.steps
       .map((step) => ({ step, slot: this.stepSlot(hotbar, step) }))
       .filter((held): held is { step: HotbarStep; slot: HotbarSlot } => held.slot !== null);
-    if (steps.length < 1) return failed('empty');
+    if (steps.length < 1 && own.actions.length < 1) return failed('empty');
 
     let ran = 0;
     let waiting = 0;
@@ -489,8 +498,64 @@ export class HotbarRunnerService {
       else if (result) firstFailure ??= result.reason;
     });
 
+    // The group's own actions follow its slots, the first of them as the last slot goes.
+    if (own.actions.length > 0) {
+      const runOwn = () => {
+        if (character && !this.objectStore.get(character.identifier)) return;
+        void this.runActions(own, character, hotbar).catch((error: unknown) =>
+          Logger.warn('[Hotbar] Action failed', error)
+        );
+      };
+      if (waitedFor > 0) {
+        const timer = setTimeout(() => {
+          this.pending.delete(timer);
+          runOwn();
+        }, waitedFor);
+        this.pending.add(timer);
+      } else {
+        runOwn();
+      }
+      waiting += 1;
+    }
+
     if (ran > 0 || waiting > 0) return OK;
     return failed(firstFailure ?? 'empty');
+  }
+
+  /** Personal actions use the reader's rights. Never run them as GM-authored board switches. */
+  private async runActions(
+    definition: SwitchDefinition,
+    character: GameCharacter | null,
+    hotbar: Hotbar
+  ): Promise<void> {
+    for (const [index, action] of definition.actions.entries()) {
+      if (index > 0 && action.delayMs > 0) await delay(action.delayMs);
+      if (this.destroyRef.destroyed || Hotbar.mine() !== hotbar) return;
+      if (character && this.objectStore.get(character.identifier) !== character) return;
+      if (!this.permissions.canEditTabletop()) return;
+      switch (action.kind) {
+        case 'say': {
+          const tab = this.macro.currentTab('');
+          if (!tab || !canRoleSpeakTab(tab, PeerCursor.myRole)) return;
+          if (character) {
+            if (!this.speakers.maySpeakAs(character.identifier)) return;
+            await this.macro.sendAsCharacter(character, action.text, { tab });
+          } else await this.macro.sendAsSelf(action.text, { tab });
+          break;
+        }
+        case 'sound':
+          this.cues.playSound(action.name);
+          break;
+        case 'effect':
+          this.cues.playEffect(action.name, character ? [character] : []);
+          break;
+        case 'cutIn':
+          this.cues.launchCutIn(action.name);
+          break;
+        default:
+          return;
+      }
+    }
   }
 
   /**
@@ -501,6 +566,7 @@ export class HotbarRunnerService {
    * whose slot has gone in the meantime is passed over rather than run on a stray object.
    */
   private fireStep(hotbar: Hotbar, step: HotbarStep, character: GameCharacter | null): HotbarRunResult | null {
+    if (Hotbar.mine() !== hotbar) return null;
     const slot = this.stepSlot(hotbar, step);
     if (!slot) return null;
 

@@ -1,8 +1,14 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
+import { TRANSLATE_FN } from '@axe/application/i18n/translate.token';
 import { readLocal, writeLocal } from '@axe/core/storage/local-preference';
 import { STORAGE_KEYS } from '@axe/core/storage/storage-keys';
 import { generateUuid } from '@axe/core/util/uuid';
 import { Hotbar } from '@axe/domain/hotbar/hotbar';
+import { HotbarStarterLabels, hotbarStarterSlots } from '@axe/domain/hotbar/hotbar-starter';
+
+/** Present only while a reader named for the first time is still owed the sample slots. */
+export const HOTBAR_STARTER_KEY = STORAGE_KEYS.hotbarStarter;
+const STARTER_DUE = 'due';
 
 /**
  * Whose bar is on screen, and how to reach it.
@@ -13,6 +19,7 @@ import { Hotbar } from '@axe/domain/hotbar/hotbar';
  */
 @Injectable({ providedIn: 'root' })
 export class HotbarStoreService {
+  private readonly t = inject(TRANSLATE_FN);
   readonly ownerId = readOwnerId();
 
   constructor() {
@@ -28,6 +35,37 @@ export class HotbarStoreService {
   ensureOwn(): Hotbar | null {
     return Hotbar.ensureForUser(this.ownerId);
   }
+
+  /**
+   * Makes the bar of a reader met for the first time, with a few sample slots on it, and hands
+   * it back; null when there is nothing to do.
+   *
+   * Only a reader whose name was made in this browser is owed the samples, and only once. A
+   * name that was already here may have a bar waiting in a room not yet joined, and a second
+   * bar made under it would mix into that one when the room arrives. The debt is paid off by
+   * the first look at the bar, whether or not it is made then: a bar that is already there,
+   * read from a file or filled from a palette, is the reader's and is left exactly as it is,
+   * and a bar the reader has emptied stays empty.
+   */
+  offerStarter(): Hotbar | null {
+    if (!takeStarterDue()) return null;
+    if (this.own()) return null;
+
+    const hotbar = this.ensureOwn();
+    if (!hotbar) return null;
+    for (const { cell, draft } of hotbarStarterSlots(this.starterLabels())) {
+      hotbar.put(cell.page, cell.slotIndex, draft);
+    }
+    return hotbar;
+  }
+
+  /** Written onto the slots as they are made, so they read in the language the reader met them in. */
+  private starterLabels(): HotbarStarterLabels {
+    return {
+      sheet: this.t('feature.hotbar.starter.sheet'),
+      focus: this.t('feature.hotbar.starter.focus'),
+    };
+  }
 }
 
 function readOwnerId(): string {
@@ -36,5 +74,15 @@ function readOwnerId(): string {
 
   const made = generateUuid();
   writeLocal(STORAGE_KEYS.hotbarOwner, made);
+  markStarterDue();
   return made;
+}
+
+/** A reader named just now has no bar anywhere yet, and is owed the samples on their first. */
+function markStarterDue(): void {
+  writeLocal(HOTBAR_STARTER_KEY, STARTER_DUE);
+}
+
+function takeStarterDue(): boolean {
+  return readLocal(HOTBAR_STARTER_KEY) === STARTER_DUE && writeLocal(HOTBAR_STARTER_KEY, null);
 }

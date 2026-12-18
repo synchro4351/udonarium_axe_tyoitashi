@@ -143,7 +143,8 @@ export class SwitchActionListComponent {
 
   protected readonly readers = SWITCH_SECRET_READERS;
   protected readonly maxActions = MAX_SWITCH_ACTIONS;
-  protected readonly leafKinds = SWITCH_LEAF_KINDS;
+  readonly hiddenKinds = input<readonly SwitchActionKind[]>([]);
+  protected readonly leafKinds = computed(() => SWITCH_LEAF_KINDS.filter((kind) => !this.hiddenKinds().includes(kind)));
   protected readonly maxChoices = MAX_SWITCH_CHOICES;
   protected readonly maxLots = MAX_SWITCH_LOTS;
 
@@ -154,7 +155,11 @@ export class SwitchActionListComponent {
   protected readonly full = computed(() => this.spareLeft() <= 0);
 
   /** The headings of the menu actions are added from, holding what may be added at this depth. */
-  protected readonly groups = computed(() => switchActionGroupsAt(this.depth()));
+  protected readonly groups = computed(() =>
+    switchActionGroupsAt(this.depth())
+      .map((group) => ({ ...group, kinds: group.kinds.filter((kind) => !this.hiddenKinds().includes(kind)) }))
+      .filter((group) => group.kinds.length > 0)
+  );
 
   /** Whether the menu actions are added from is open. */
   protected readonly adding = signal(false);

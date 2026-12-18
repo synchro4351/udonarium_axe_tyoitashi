@@ -70,7 +70,7 @@ const FEATURE_DEPENDENCIES: Record<string, readonly string[]> = {
   'gpu-notice': [],
   'gm-object-list': ['character', 'disclosure', 'light-settings'],
   'gm-tools': ['chat', 'menu'],
-  hotbar: ['effect', 'menu'],
+  hotbar: ['effect', 'menu', 'tabletop'],
   inventory: ['tabletop'],
   keyboard: [],
   'light-settings': [],

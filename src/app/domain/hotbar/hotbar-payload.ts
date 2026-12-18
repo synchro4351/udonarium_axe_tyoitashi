@@ -84,7 +84,7 @@ export type HotbarPayload =
       pictureEffect: PictureEffectAction;
       pictureEffectCode: string;
     }
-  | { kind: 'group'; steps: HotbarStep[] }
+  | { kind: 'group'; steps: HotbarStep[]; actions?: string }
   | { kind: 'plain' };
 
 /**
@@ -255,7 +255,11 @@ export function parseHotbarPayload(kind: HotbarSlotKind, raw: unknown): HotbarPa
     case 'group':
       // A group written before each step had a wait of its own kept one wait for the lot;
       // it is read as that wait before every step but the first, which is what it meant.
-      return { kind: 'group', steps: readSteps(held.steps, readIndex(held.delayMs, 0)) };
+      return {
+        kind: 'group',
+        steps: readSteps(held.steps, readIndex(held.delayMs, 0)),
+        ...(typeof held.actions === 'string' && held.actions.length > 0 ? { actions: held.actions } : {}),
+      };
     default:
       return fallback;
   }
@@ -336,3 +340,6 @@ function readPercent(value: unknown, fallback: number): number {
 function readOneOf<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
   return typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
 }
+
+/** Inline steps run with the current seat's permissions. */
+export const HOTBAR_ACTION_KINDS: readonly string[] = ['say', 'sound', 'effect', 'cutIn'];

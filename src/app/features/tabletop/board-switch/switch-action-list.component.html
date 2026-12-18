@@ -16,7 +16,7 @@
             switchChoice
             class="flex-1"
             data-testid="switch-action-kind"
-            [keys]="leafKinds"
+            [keys]="leafKinds()"
             keyLabelPrefix="feature.boardSwitch.kind."
             [value]="action.kind"
             (picked)="setKind(index, $event)"
@@ -373,6 +373,7 @@
             'feature.boardSwitch.timerRunsOut' | transloco
           }}</span>
           <switch-action-list
+            [hiddenKinds]="hiddenKinds()"
             [actions]="action.actions"
             [depth]="depth() + 1"
             [spare]="spareLeft()"
@@ -387,6 +388,7 @@
         >
           <span class="text-ui-success text-[12px] font-bold">{{ 'feature.boardSwitch.then' | transloco }}</span>
           <switch-action-list
+            [hiddenKinds]="hiddenKinds()"
             [actions]="action.then"
             [depth]="depth() + 1"
             [spare]="spareLeft()"
@@ -399,6 +401,7 @@
         >
           <span class="text-ui-danger text-[12px] font-bold">{{ 'feature.boardSwitch.otherwise' | transloco }}</span>
           <switch-action-list
+            [hiddenKinds]="hiddenKinds()"
             [actions]="action.otherwise"
             [depth]="depth() + 1"
             [spare]="spareLeft()"
@@ -452,6 +455,7 @@
               </button>
             </div>
             <switch-action-list
+              [hiddenKinds]="hiddenKinds()"
               [actions]="option.actions"
               [depth]="depth() + 1"
               [spare]="spareLeft()"
@@ -512,6 +516,7 @@
               </button>
             </div>
             <switch-action-list
+              [hiddenKinds]="hiddenKinds()"
               [actions]="lot.actions"
               [depth]="depth() + 1"
               [spare]="spareLeft()"

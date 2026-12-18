@@ -3,11 +3,13 @@ import { By } from '@angular/platform-browser';
 import { ActiveCharacterService } from '@axe/application/character/active-character.service';
 import { ChatSpeakerService } from '@axe/application/chat/chat-speaker.service';
 import { SaveDataService } from '@axe/application/file/save-data.service';
-import { HotbarStoreService } from '@axe/application/hotbar/hotbar-store.service';
+import { HOTBAR_STARTER_KEY, HotbarStoreService } from '@axe/application/hotbar/hotbar-store.service';
 import { RulerService } from '@axe/application/tabletop/ruler.service';
+import { TableFocusService } from '@axe/application/tabletop/table-focus.service';
 import { ContextMenuService } from '@axe/application/ui/context-menu.service';
 import { HotbarPreferenceService } from '@axe/application/ui/hotbar-preference.service';
 import { PanelService } from '@axe/application/ui/panel.service';
+import { UiSignalService } from '@axe/application/ui/ui-signal.service';
 import { WidgetVisibilityService } from '@axe/application/ui/widget-visibility.service';
 import { FileArchiver } from '@axe/core/storage/file-archiver';
 import { GameCharacter } from '@axe/domain/character/game-character';
@@ -20,6 +22,7 @@ import { PeerRole } from '@axe/domain/peer/peer-role';
 import { HotbarService } from '@axe/features/hotbar/hotbar.service';
 import { HotbarBarComponent } from '@axe/features/hotbar/hotbar-bar/hotbar-bar.component';
 import { HotbarRunnerService } from '@axe/features/hotbar/hotbar-runner.service';
+import { ObjectPanelService } from '@axe/features/panels/object-panel.service';
 import { keepPlayersToOwnPieces, pieceHeldBy, sitAsPlayerInRoom } from '@axe/testing/play-limits-stub';
 import { TEST_PROVIDERS } from '@axe/testing/test-providers';
 import { TableToolDirective } from '@axe/ui/directives/table-tool.directive';
@@ -81,6 +84,9 @@ describe('HotbarBarComponent', () => {
     PeerCursor.createMyCursor();
     PeerCursor.myCursor.userId = 'me';
     PeerCursor.myCursor.role = PeerRole.Player;
+    // The first test in the file names the reader afresh; the samples owed for that are tried on their own below.
+    TestBed.inject(HotbarStoreService);
+    localStorage.removeItem(HOTBAR_STARTER_KEY);
 
     fixture = TestBed.createComponent(HotbarBarComponent);
     widgets.hotbar.set(true);
@@ -92,6 +98,7 @@ describe('HotbarBarComponent', () => {
     PeerCursor.myCursor = null!;
     localStorage.removeItem('ui-widgets');
     localStorage.removeItem('ui-hotbar');
+    localStorage.removeItem(HOTBAR_STARTER_KEY);
   });
 
   it('loads a chosen file as any load is, which asks afresh whatever was answered to the one before', async () => {
@@ -136,6 +143,83 @@ describe('HotbarBarComponent', () => {
       '9',
       '0',
     ]);
+  });
+
+  describe('the samples a first-time reader finds', () => {
+    async function bringOutFirstBar(): Promise<void> {
+      widgets.hotbar.set(false);
+      fixture.detectChanges();
+      localStorage.setItem(HOTBAR_STARTER_KEY, 'due');
+
+      widgets.hotbar.set(true);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+
+    function reason(): string {
+      return root().querySelector('[data-testid="hotbar-reason"]')?.textContent?.trim() ?? '';
+    }
+
+    it('fills the last three keys of the first page, each labelled', async () => {
+      await bringOutFirstBar();
+
+      expect(slots().map((slot) => slot.dataset.filled)).toEqual([
+        ...Array.from({ length: 7 }, () => 'false'),
+        'true',
+        'true',
+        'true',
+      ]);
+      expect(slots()[7].textContent).toContain('1D100');
+      expect(slots()[8].textContent).toContain('シート');
+      expect(slots()[9].textContent).toContain('コマへ');
+    });
+
+    it('drafts the roll into the chat box with nobody to act as', async () => {
+      await bringOutFirstBar();
+      const prefill = vi.spyOn(TestBed.inject(UiSignalService), 'requestChatInputText');
+
+      slots()[7].click();
+
+      expect(prefill).toHaveBeenCalledWith('1D100');
+      expect(slots()[7].className).not.toContain('opacity-45');
+    });
+
+    it('dims the sheet and the view until the chat speaks as a piece, and says why when pressed', async () => {
+      TestBed.inject(ChatSpeakerService).set(PeerCursor.myCursor.identifier);
+      await bringOutFirstBar();
+      const openSheet = vi.spyOn(TestBed.inject(ObjectPanelService), 'openCharacterSheet');
+      const focusOn = vi.spyOn(TestBed.inject(TableFocusService), 'focusOn');
+
+      expect(slots()[8].className).toContain('opacity-45');
+      expect(slots()[9].className).toContain('opacity-45');
+
+      slots()[8].click();
+      slots()[9].click();
+      fixture.detectChanges();
+
+      expect(openSheet).not.toHaveBeenCalled();
+      expect(focusOn).not.toHaveBeenCalled();
+      expect(reason()).toBe('操作対象のキャラクターがいません');
+    });
+
+    it('opens the sheet of, and looks at, whoever the chat speaks as', async () => {
+      const speaking = GameCharacter.create('発言者', 1, '');
+      speaking.setLocation('table');
+      TestBed.inject(ChatSpeakerService).set(speaking.identifier);
+      await bringOutFirstBar();
+      const openSheet = vi
+        .spyOn(TestBed.inject(ObjectPanelService), 'openCharacterSheet')
+        .mockImplementation(() => undefined);
+      const focusOn = vi.spyOn(TestBed.inject(TableFocusService), 'focusOn').mockImplementation(() => undefined);
+
+      expect(slots()[8].className).not.toContain('opacity-45');
+      slots()[8].click();
+      slots()[9].click();
+
+      expect(openSheet.mock.calls[0][0]).toBe(speaking);
+      expect(focusOn).toHaveBeenCalledWith(speaking);
+    });
   });
 
   it('shows what a filled slot holds, and marks the rest empty', () => {

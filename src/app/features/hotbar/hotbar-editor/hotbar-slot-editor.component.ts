@@ -35,6 +35,7 @@ import { emptyHotbarSlotDraft, HotbarSlotDraft } from '@axe/domain/hotbar/hotbar
 import {
   EFFECT_MODES,
   encodeHotbarPayload,
+  HOTBAR_ACTION_KINDS,
   HotbarPayload,
   HotbarStep,
   KEEP_INDEX,
@@ -59,6 +60,14 @@ import { presetSoundLabelKey, soundFileName } from '@axe/domain/media/preset-sou
 import { PeerCursor } from '@axe/domain/peer/peer-cursor';
 import { BoardScene } from '@axe/domain/scene/board-scene';
 import { sceneCastOf } from '@axe/domain/scene/scene-cast';
+import {
+  defaultSwitchDefinition,
+  encodeSwitchDefinition,
+  parseSwitchDefinition,
+  type SwitchAction,
+  type SwitchActionKind,
+  WORKING_SWITCH_KINDS,
+} from '@axe/domain/tabletop/board-switch/switch-definition';
 import { RANGE_DEFAULT_BORDER_COLOR, RANGE_DEFAULT_FILL_COLOR } from '@axe/domain/tabletop/range';
 import { rangeAimsInside } from '@axe/domain/tabletop/range-coverage';
 import {
@@ -73,6 +82,7 @@ import { CHARACTER_PANELS, DEFAULT_CHARACTER_PANEL, panelLabelKey } from '@axe/d
 import { EffectPreviewComponent } from '@axe/features/effect/effect-preview/effect-preview.component';
 import { findSlotActor } from '@axe/features/hotbar/hotbar-actor';
 import { HotbarRunnerService } from '@axe/features/hotbar/hotbar-runner.service';
+import { SwitchActionListComponent } from '@axe/features/tabletop/board-switch/switch-action-list.component';
 import { NgSelectWindowDirective } from '@axe/ui/directives/ng-select-window.directive';
 import { TextTooltipDirective } from '@axe/ui/directives/text-tooltip.directive';
 import { SafePipe } from '@axe/ui/pipes/safe.pipe';
@@ -117,6 +127,7 @@ const SOLID_CHOICES: readonly { kind: SolidKind; labelKey: string }[] = [
   imports: [
     TextTooltipDirective,
     FormsModule,
+    SwitchActionListComponent,
     SafePipe,
     TranslocoModule,
     EffectPreviewComponent,
@@ -454,6 +465,22 @@ export class HotbarSlotEditorComponent {
       return found ? { ...step, ...found.step, delayMs: step.delayMs } : step;
     });
     this.patchOptions({ steps: settled });
+  }
+
+  /** What the group does of itself after its slots, as a switch would. */
+  protected readonly groupActions = computed<SwitchAction[]>(() => {
+    const options = this.options();
+    return options.kind === 'group' ? parseSwitchDefinition(options.actions ?? '').actions : [];
+  });
+
+  /** Kinds that mean nothing without a switch to stand on. */
+  protected readonly hiddenActionKinds: readonly SwitchActionKind[] = WORKING_SWITCH_KINDS.filter(
+    (kind) => !HOTBAR_ACTION_KINDS.includes(kind)
+  );
+
+  protected setGroupActions(actions: SwitchAction[]): void {
+    const written = actions.length > 0 ? encodeSwitchDefinition({ ...defaultSwitchDefinition(), actions }) : '';
+    this.patchOptions({ actions: written });
   }
 
   protected readonly groupSteps = computed<HotbarStep[]>(() => {

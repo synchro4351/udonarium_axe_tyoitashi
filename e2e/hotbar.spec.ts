@@ -21,6 +21,20 @@ test.describe('the hotbar', () => {
     await showHotbar(page);
   });
 
+  test('offers three samples and runs a line inside a group without another slot', async ({ page }, info) => {
+    await expect(page.locator('[data-testid="hotbar-slot"][data-filled="true"]')).toHaveCount(3);
+    await slots(page).nth(4).click();
+    const editor = page.locator('hotbar-slot-editor');
+    await editor.getByTestId('hotbar-editor-kind').selectOption('group');
+    await editor.getByTestId('switch-action-add').click();
+    await editor.getByTestId('switch-action-add-say').click();
+    await editor.getByTestId('switch-action-text').fill('作戦開始です');
+    await editor.screenshot({ path: info.outputPath('group.png') });
+    await editor.getByTestId('hotbar-editor-save').click();
+    await slots(page).nth(4).click();
+    await expect(page.locator('chat-tab chat-message').filter({ hasText: '作戦開始です' })).toHaveCount(1);
+  });
+
   test('fires a filled slot with its number key, and opens the panel of a menu entry put in a slot when it is pressed', async ({
     page,
   }) => {
