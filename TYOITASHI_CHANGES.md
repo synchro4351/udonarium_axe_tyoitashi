@@ -2,6 +2,26 @@
 
 [紹介ページ](README.md) · [版ごとの履歴](TYOITASHI_VERSIONS.md)
 
+## r24の変更（公式Axe v1.90.0）
+
+[公式の基点](https://github.com/synchro4351/udonarium_axe_tyoitashi/tree/28c4b0a4e666f6bbb20e790e6a22436527b23b09)から[固定ソース](https://github.com/synchro4351/udonarium_axe_tyoitashi/tree/581ebd7b14a0f04fbd838e3a88ccf437fc7a9cea)までの変更を順に示します。設定や翻訳を共有し、AI連携から手札やレイアウトなどの機能を呼び出しているため、単独で取り込む際は依存先も確認してください。部屋サーバーでの権限判定にはサーバー側の対応も必要です。
+
+| 内容 | コミット |
+| --- | --- |
+| 画面の翻訳と保存設定 | [`40b881a12`](https://github.com/synchro4351/udonarium_axe_tyoitashi/commit/40b881a1281231719cfe90df7d9a047f3b5c05d3) |
+| 手札の表示、操作、権限 | [`2574e59e4`](https://github.com/synchro4351/udonarium_axe_tyoitashi/commit/2574e59e40f93df6490a8c4416e6a64468e20a62) |
+| 一枚絵の部位分け | [`b313f1ea5`](https://github.com/synchro4351/udonarium_axe_tyoitashi/commit/b313f1ea5956d37ddfdad5618b158cad1b5d5a85) |
+| Alt＋ドラッグの対象選択 | [`68768ecc5`](https://github.com/synchro4351/udonarium_axe_tyoitashi/commit/68768ecc5fd0f3a27080dc7b3fe44f22157d06d5) |
+| ホットバーとスイッチ | [`d556de060`](https://github.com/synchro4351/udonarium_axe_tyoitashi/commit/d556de060d63eed9491015ff11f8951da73c4e2a) |
+| 窓のレイアウト共有 | [`42d74a089`](https://github.com/synchro4351/udonarium_axe_tyoitashi/commit/42d74a0896b1ddc4b73c56fc3ecc9c86f9d6702b) |
+| AI連携とブリッジの同梱 | [`0722c00ea`](https://github.com/synchro4351/udonarium_axe_tyoitashi/commit/0722c00ea53a786aff0a10644463054f3540526b) |
+| チャット読み上げ | [`cfc544922`](https://github.com/synchro4351/udonarium_axe_tyoitashi/commit/cfc544922eeb3ee59e11fc2834304f7a8919aab6) |
+| 半角ルビとスタンプ候補 | [`581ebd7b1`](https://github.com/synchro4351/udonarium_axe_tyoitashi/commit/581ebd7b14a0f04fbd838e3a88ccf437fc7a9cea) |
+
+## r23までの資料
+
+以下の枝、開発版の記述、試験結果はそれぞれの版を作った時点の記録です。r24の操作は[利用ガイド](docs/TYOITASHI_R24.md)をご覧ください。
+
 ## 公式がそのままcherry-pickできる枝（r20〜r23）
 
 公式Axe v1.80.0（`5b8429b4`）だけを基点にした枝です。ファイル名やコメントに私家版の名前を入れず、公式にある仕組みだけで書いています。どれも単独で取り込めます。
