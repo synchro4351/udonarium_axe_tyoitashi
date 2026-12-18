@@ -263,7 +263,7 @@
       },
       "setup": {
         "heading": "Starting the bridge",
-        "download": "Get axe-mcp.mjs from the releases (Node.js 22 or later is needed).",
+        "download": "Download the bridge for this site. The mjs file needs Node.js 22 or later.",
         "key": "To run it on Claude, create an API key in the Claude Console. A key of a workspace with a spending limit is recommended. Never paste the key into chat or this panel.",
         "start": "Start the bridge with the key in an environment variable (macOS and Linux)",
         "powerShell": "In Windows PowerShell",
@@ -277,6 +277,14 @@
       }
     },
     "aiLink": {
+      "persona": {
+        "heading": "The AI's name and face",
+        "name": "Name",
+        "face": "Face",
+        "pickFace": "Pick a picture",
+        "clearFace": "Clear",
+        "hint": "Choose a name and picture for the AI. Leave the name blank to use the seat’s name. When speaking as a piece, the AI uses the piece’s name and picture."
+      },
       "title": "AI link",
       "tabs": {
         "link": "Link and history",
@@ -321,7 +329,7 @@
       },
       "setup": {
         "heading": "How to connect",
-        "download": "Download axe-mcp.mjs from the release page (it runs on Node.js 22 or later).",
+        "download": "Download the bridge for this site. The mjs file needs Node.js 22 or later.",
         "claudeCode": "In Claude Code, run this (with the path where you saved it).",
         "claudeDesktop": "In Claude Desktop, add this to mcpServers in the settings file.",
         "connect": "Start the AI, then press Connect in this panel. In Claude Code, type /mcp__axe__run_session to have it run the session as the GM. In an app that cannot pick prompts, ask the AI to \"read axe://guide/run-session and be the GM\".",
@@ -334,6 +342,11 @@
         "list_pieces": "List the pieces",
         "get_piece": "Read a piece",
         "get_turn_order": "Read the turn order",
+        "list_stamps": "Find stamps",
+        "send_stamp": "Send a stamp",
+        "list_layouts": "List saved layouts",
+        "offer_layout": "Offer a panel layout",
+        "offer_hotbar": "Offer a hotbar page",
         "read_chat": "Read the chat",
         "list_assets": "List what can be used",
         "read_scenario_text": "Read a scenario text",
@@ -735,7 +748,9 @@
         "pictureEffectOwn": "Combination: {{look}}",
         "pictureEffectFromPiece": "Take the piece's effects",
         "menuCommand": "Entry",
-        "scene": "Scene"
+        "scene": "Scene",
+        "groupActions": "Actions of its own",
+        "groupActionsHint": "After the selected slots, run chat, sounds, effects and cut-ins in order."
       },
       "kind": {
         "chat": "Chat / dice",
@@ -792,7 +807,11 @@
       },
       "lock": "Hold it where it stands",
       "pageTitle": "Page {{page}}",
-      "shortcutHint": "1–0 fires a slot · shift and a number picks a page · [ ] turns the page"
+      "shortcutHint": "1–0 fires a slot · shift and a number picks a page · [ ] turns the page",
+      "starter": {
+        "sheet": "Sheet",
+        "focus": "Focus"
+      }
     },
     "plTools": {
       "buffView": "Buff display (all)",
@@ -4355,6 +4374,9 @@
       "handReveal_each": "Each player chooses",
       "handReveal_all": "Every hand shown",
       "handReveal_none": "No hand shown",
+      "allowsHandDraw": "Players may draw from other hands",
+      "allowsHandGive": "Players may give cards to other hands",
+      "allowPlayerCardEdit": "Players may edit cards",
       "handRevealHint": "Where each player chooses, a holder shows or hides the cards in their hand one by one. Every hand shown keeps every hand face up, and no hand shown lets nobody show a card. Changing it turns the cards already held to match at once",
       "sectionControllerResources": "Values and resources on the remote",
       "controllerResourcesShowAll": "Show all",
@@ -5742,6 +5764,36 @@
         "clearColor": "No colour",
         "applyRuby": "Add",
         "removeRuby": "Remove the ruby"
+      },
+      "speech": {
+        "read": "Read this message aloud",
+        "stop": "Stop reading",
+        "title": "Speech",
+        "voice": "Voice",
+        "rate": "Speed",
+        "volume": "Volume",
+        "readSelf": "Read my own messages",
+        "duckBgm": "Lower BGM while reading",
+        "tabs": "Read tabs",
+        "start": "Start automatic reading",
+        "disable": "Turn automatic reading off",
+        "ready": "Ready to read",
+        "unsupported": "Speech is not supported",
+        "noVoice": "No voice available",
+        "speaking": "Reading",
+        "stopped": "Stopped",
+        "overflow": "Some messages were skipped",
+        "error": "Speech error",
+        "disabled": "Automatic reading off",
+        "localSettings": "Saved in this browser. Tabs with the same name share settings across rooms. Start automatic reading after joining.",
+        "pending": "{{count}} queued",
+        "localVoice": "Local",
+        "remoteVoice": "Remote",
+        "remoteAllowed": "Allow remote voices",
+        "remoteNote": "Remote voices may send message text to the voice provider.",
+        "duckLevel": "BGM fraction of normal volume",
+        "duckNote": "Applies to BGM on this device. YouTube audio is not affected.",
+        "skipped": "Automatic reading skipped. Use the play button to listen."
       }
     },
     "visualNovel": {
@@ -7172,7 +7224,10 @@
       "askForget": "Delete this layout?",
       "askKeepOver": "Overwrite it with the panels open now?",
       "handRound": "Share in chat",
-      "handed": "Shared \"{{name}}\" in chat"
+      "handed": "Shared \"{{name}}\" in chat",
+      "importFile": "Import layout",
+      "exportFile": "Export layout",
+      "fileError": "Could not import the layout."
     },
     "chatOffer": {
       "title": "Shared setting",
@@ -7786,6 +7841,7 @@
         "attach": "Make a part of {{body}}",
         "someone": "Part",
         "detach": "Stop being a part of {{body}}",
+        "split": "Split into parts",
         "editLook": "Edit how the parts look",
         "look": {
           "title": "How the parts look - {{name}}",
@@ -7799,6 +7855,9 @@
           "unlay": "Stop laying it over",
           "lay": "Lay this part's picture over",
           "brush": "Brush",
+          "partName": "Part name",
+          "addPart": "Add part",
+          "rectangle": "Rectangle",
           "paintOn": "Paint",
           "erase": "Erase",
           "clearPaint": "Erase all the paint",

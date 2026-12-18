@@ -263,7 +263,7 @@
       },
       "setup": {
         "heading": "ブリッジの起動のしかた",
-        "download": "リリースからaxe-mcp.mjsを入手します（Node.js 22以降が要ります）。",
+        "download": "このサイトのブリッジをダウンロードします。mjs版にはNode.js 22以降が必要です。",
         "key": "Claudeで動かすときは、Claude ConsoleでAPIキーを作ります。使用額の上限を付けたワークスペースのキーをおすすめします。キーをチャットやこの画面に貼らないでください。",
         "start": "キーを環境変数に入れてブリッジを起動します（macOSとLinux）",
         "powerShell": "WindowsのPowerShellでは次のとおりです",
@@ -277,6 +277,14 @@
       }
     },
     "aiLink": {
+      "persona": {
+        "heading": "AIの名前と顔",
+        "name": "名前",
+        "face": "顔",
+        "pickFace": "画像を選ぶ",
+        "clearFace": "外す",
+        "hint": "AIが自分の発言に使う名前と顔です。名前が空欄なら席の名前を使います。コマとして話すときはコマの名前と顔を使います。"
+      },
       "title": "AI連携",
       "tabs": {
         "link": "接続と履歴",
@@ -321,7 +329,7 @@
       },
       "setup": {
         "heading": "つなぎ方",
-        "download": "リリースのページからaxe-mcp.mjsを落とします（Node.js 22以上で動きます）。",
+        "download": "このサイトのブリッジをダウンロードします。mjs版にはNode.js 22以降が必要です。",
         "claudeCode": "Claude Codeでは、次を実行します（パスは落とした場所に書き換えます）。",
         "claudeDesktop": "Claude Desktopでは、設定ファイルのmcpServersに次を足します。",
         "connect": "AIを起動してから、このパネルの［つなぐ］を押します。Claude Codeでは /mcp__axe__run_session と打つと、GMとして動き始めます。プロンプトを選べないアプリでは、AIに「axe://guide/run-sessionを読んでGMをして」と頼みます。",
@@ -334,6 +342,11 @@
         "list_pieces": "コマの一覧",
         "get_piece": "コマを読む",
         "get_turn_order": "行動順を読む",
+        "list_stamps": "スタンプを探す",
+        "send_stamp": "スタンプを送る",
+        "list_layouts": "レイアウトの一覧を見る",
+        "offer_layout": "レイアウトを配る",
+        "offer_hotbar": "ホットバーのページを配る",
         "read_chat": "チャットを読む",
         "list_assets": "使える物の一覧",
         "read_scenario_text": "シナリオテキストを読む",
@@ -735,7 +748,9 @@
         "pictureEffectOwn": "組み合わせ：{{look}}",
         "pictureEffectFromPiece": "コマの今の効果を写す",
         "menuCommand": "項目",
-        "scene": "シーン"
+        "scene": "シーン",
+        "groupActions": "その場の動作",
+        "groupActionsHint": "発言、効果音、演出、カットインを、選んだ枠のあとに上から順に実行します。"
       },
       "kind": {
         "chat": "チャット／ダイス",
@@ -792,7 +807,11 @@
       },
       "lock": "位置を固定",
       "pageTitle": "{{page}} ページ目",
-      "shortcutHint": "1〜0 でスロット / Shift＋数字 でページ / [ ] でページ送り"
+      "shortcutHint": "1〜0 でスロット / Shift＋数字 でページ / [ ] でページ送り",
+      "starter": {
+        "sheet": "シート",
+        "focus": "コマへ"
+      }
     },
     "plTools": {
       "buffView": "バフ表示（全体）",
@@ -4355,6 +4374,9 @@
       "handReveal_each": "各自で選ぶ",
       "handReveal_all": "全員公開",
       "handReveal_none": "公開しない",
+      "allowsHandDraw": "PLが他人の手札から引ける",
+      "allowsHandGive": "PLが他人の手札に渡せる",
+      "allowPlayerCardEdit": "PLがカードを編集できる",
       "handRevealHint": "「各自で選ぶ」では、持ち主が手札の札を1枚ずつ公開したり伏せたりできます。「全員公開」では全員の手札がいつも表になり、「公開しない」では誰も公開できません。変えると、今ある手札もすぐにそろいます",
       "sectionControllerResources": "リモコンに出す数値とリソース",
       "controllerResourcesShowAll": "すべて出す",
@@ -5742,6 +5764,36 @@
         "clearColor": "色を外す",
         "applyRuby": "振る",
         "removeRuby": "ルビを外す"
+      },
+      "speech": {
+        "read": "この発言を読み上げる",
+        "stop": "読み上げを停止",
+        "title": "読み上げ",
+        "voice": "声",
+        "rate": "速度",
+        "volume": "音量",
+        "readSelf": "自分の発言も読み上げる",
+        "duckBgm": "読み上げ中はBGMを下げる",
+        "tabs": "読むタブ",
+        "start": "自動読み上げを開始",
+        "disable": "自動読み上げをOFF",
+        "ready": "読み上げ可能",
+        "unsupported": "読み上げに対応していません",
+        "noVoice": "利用できる声がありません",
+        "speaking": "読み上げ中",
+        "stopped": "停止しました",
+        "overflow": "一部の発言を省略しました",
+        "error": "読み上げエラー",
+        "disabled": "自動読み上げOFF",
+        "localSettings": "このブラウザに保存します。同名のタブは別の卓でも設定を共有します。自動再生の開始は参加後に行ってください。",
+        "pending": "待機 {{count}} 件",
+        "localVoice": "端末内",
+        "remoteVoice": "リモート",
+        "remoteAllowed": "リモート音声を許可",
+        "remoteNote": "リモート音声では、発言の本文が音声提供サービスに送られる場合があります。",
+        "duckLevel": "BGMを通常音量の",
+        "duckNote": "この端末のBGMに適用します。YouTube動画の音声は対象外です。",
+        "skipped": "自動読み上げを省略しました。再生ボタンで聞き直せます。"
       }
     },
     "visualNovel": {
@@ -7172,7 +7224,10 @@
       "askForget": "この配置を削除しますか？",
       "askKeepOver": "今の配置で上書きしますか？",
       "handRound": "チャットで配る",
-      "handed": "「{{name}}」をチャットで配りました"
+      "handed": "「{{name}}」をチャットで配りました",
+      "importFile": "ファイルから読み込む",
+      "exportFile": "ファイルに保存",
+      "fileError": "レイアウトを読み込めませんでした。"
     },
     "chatOffer": {
       "title": "配られた設定",
@@ -7786,6 +7841,7 @@
         "attach": "{{body}} の部位にする",
         "someone": "部位",
         "detach": "{{body}} の部位から外す",
+        "split": "部位に分ける",
         "editLook": "部位の見た目を編集",
         "look": {
           "title": "部位の見た目 - {{name}}",
@@ -7799,6 +7855,9 @@
           "unlay": "重ねるのをやめる",
           "lay": "この部位の絵を重ねる",
           "brush": "ブラシ",
+          "partName": "部位名",
+          "addPart": "部位を追加",
+          "rectangle": "四角で囲む",
           "paintOn": "塗る",
           "erase": "消す",
           "clearPaint": "塗りを全部消す",

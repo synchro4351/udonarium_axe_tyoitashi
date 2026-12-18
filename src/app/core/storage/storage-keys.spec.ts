@@ -4,6 +4,9 @@ describe('the keys the app keeps settings under in the browser', () => {
   it('stays as every browser already keeps them, letter for letter', () => {
     expect(STORAGE_KEYS).toEqual({
       aiGm: 'axe.ai-gm',
+      agentPersona: 'axe.agent.persona',
+      chatSpeech: 'chat-speech-preferences',
+      hotbarStarter: 'ui-hotbar-starter',
       aiLink: 'axe.ai-link',
       ambienceFrameStep: 'ui-ambience-frame-step',
       audioAnalyses: 'audio-analyses',
