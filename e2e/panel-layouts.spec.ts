@@ -75,6 +75,19 @@ test.describe('keeping an arrangement of the panels and bringing it back', () =>
     await closeFabMenu(page);
   });
 
+  test('saves and imports a layout file without overwriting the original', async ({ page }, info) => {
+    const layouts = await openLayouts(page);
+    await layouts.getByTestId('panel-layout-name').fill('戦闘用');
+    await layouts.getByTestId('panel-layout-keep').click();
+    const pending = page.waitForEvent('download');
+    await layouts.getByTestId('layout-export').click();
+    const file = await pending;
+    expect(file.suggestedFilename()).toBe('戦闘用.axe-layout.json');
+    await layouts.getByTestId('layout-file').setInputFiles(await file.path());
+    await expect(layouts.getByTestId('panel-layout-row')).toHaveCount(2);
+    await layouts.screenshot({ path: info.outputPath('layouts.png') });
+  });
+
   test('puts the panels back where they stood, opening the missing and closing the rest', async ({ page }) => {
     await openPanel(page, 'テーブル設定');
     await closeFabMenu(page);

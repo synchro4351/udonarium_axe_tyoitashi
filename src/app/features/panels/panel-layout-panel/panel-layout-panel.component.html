@@ -11,6 +11,14 @@
       [ngModel]="name()"
       (ngModelChange)="name.set($event)"
     />
+    <input type="file" hidden #file accept=".json" data-testid="layout-file" (change)="importFile(file)" />
+    <ui-icon-button
+      icon="upload_file"
+      testId="layout-import"
+      [disabled]="layouts.isFull() || !layouts.canApply()"
+      [label]="'feature.panelLayout.importFile' | transloco"
+      (press)="file.click()"
+    />
     <button
       type="submit"
       class="rounded-ui-sm border-ui-accent bg-ui-accent-bg text-ui-accent flex shrink-0 cursor-pointer items-center gap-1 border border-solid px-2 py-1 text-[12px] whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-45 [&_.material-icons]:text-[16px]!"
@@ -20,6 +28,9 @@
       <i class="material-icons" aria-hidden="true">save</i>{{ 'feature.panelLayout.keep' | transloco }}
     </button>
   </div>
+  @if (fileError()) {
+    <p role="alert">{{ 'feature.panelLayout.fileError' | transloco }}</p>
+  }
   <p class="text-ui-muted m-0 text-[11px]/snug">
     @if (!layouts.canApply()) {
       {{ 'feature.panelLayout.narrow' | transloco }}
@@ -99,11 +110,19 @@
             <i class="material-icons" aria-hidden="true">{{
               layouts.applying() === layout.id ? 'hourglass_empty' : 'view_quilt'
             }}</i>
-            <span class="min-w-0 flex-1 truncate text-[12px]">{{ layout.name }}</span>
-            <span class="text-ui-dim shrink-0 text-[10px] whitespace-nowrap">{{
-              'feature.panelLayout.size' | transloco: { count: sizeOf(layout) }
-            }}</span>
+            <span class="flex min-w-0 flex-1 flex-col">
+              <span class="truncate text-[12px]">{{ layout.name }}</span>
+              <span class="text-ui-dim text-[10px] whitespace-nowrap">{{
+                'feature.panelLayout.size' | transloco: { count: sizeOf(layout) }
+              }}</span>
+            </span>
           </button>
+          <ui-icon-button
+            icon="download"
+            testId="layout-export"
+            [label]="'feature.panelLayout.exportFile' | transloco"
+            (press)="exportFile(layout)"
+          />
           @if (mayHandRound()) {
             <ui-icon-button
               icon="forum"

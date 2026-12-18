@@ -5,6 +5,7 @@ import { TRANSLATE_FN } from '@axe/application/i18n/translate.token';
 import { RolePermissionService } from '@axe/application/permission/role-permission.service';
 import { PanelService } from '@axe/application/ui/panel.service';
 import { transientSignal } from '@axe/application/ui/transient-signal';
+import { downloadBlob } from '@axe/core/util/download-blob';
 import { mayHandRound } from '@axe/domain/chat/chat-offer';
 import {
   defaultPanelLayoutName,
@@ -12,6 +13,7 @@ import {
   MAX_PANEL_LAYOUTS,
   PanelLayout,
   panelLayoutSize,
+  writePanelLayouts,
 } from '@axe/domain/ui/panel-layout';
 import { PanelLayoutService } from '@axe/features/panels/panel-layout.service';
 import { UiEmptyStateComponent } from '@axe/ui/components/empty-state/empty-state.component';
@@ -67,6 +69,24 @@ export class PanelLayoutPanelComponent {
 
   /** Whether this seat's role may hand an arrangement round the chat. */
   protected readonly mayHandRound = computed(() => mayHandRound('panelLayout', this.rolePermission.role()));
+
+  protected readonly fileError = transientSignal(false, 4500);
+
+  protected exportFile(layout: PanelLayout): void {
+    const name = layout.name.replace(/[/\\:*?"<>|]/g, '_');
+    downloadBlob(new Blob([writePanelLayouts([layout])], { type: 'application/json' }), name + '.axe-layout.json');
+  }
+
+  protected async importFile(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      this.fileError.show(file.size > 1048576 || !this.layouts.importFile(await file.text()));
+    } catch {
+      this.fileError.show(true);
+    }
+  }
 
   protected sizeOf(layout: PanelLayout): number {
     return panelLayoutSize(layout);

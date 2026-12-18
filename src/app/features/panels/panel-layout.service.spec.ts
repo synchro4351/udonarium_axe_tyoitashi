@@ -320,6 +320,17 @@ describe('PanelLayoutService', () => {
   });
 
   describe('keeping the panels standing', () => {
+    it('imports a separate copy and rejects malformed layouts', () => {
+      const saved = service().keep('A')!;
+      const copy = service().importFile(JSON.stringify([saved]))!;
+      expect(copy.id).not.toBe(saved.id);
+      expect(copy.frames).toEqual(saved.frames);
+      expect(service().importFile(JSON.stringify([saved, saved]))).toBeNull();
+      expect(service().importFile(JSON.stringify([{ ...saved, frames: [null] }]))).toBeNull();
+      expect(service().importFile('{')).toBeNull();
+      expect(service().layouts()).toHaveLength(2);
+    });
+
     it('keeps each frame with its box, whether it is folded, its tabs and the one in front, from the back to the front', () => {
       const front = new FakeFrame({ left: 500, top: 60, width: 400, height: 300 });
       front.order = 9;

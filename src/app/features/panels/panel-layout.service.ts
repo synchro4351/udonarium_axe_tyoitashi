@@ -171,6 +171,22 @@ export class PanelLayoutService {
     return this.change({ kind: 'name', id, name: trimmed }).some((kept) => kept.id === id && kept.name === trimmed);
   }
 
+  /** Read one browser layout, preserving docked tools and assigning an independent id. */
+  importFile(raw: string): PanelLayout | null {
+    if (raw.length > 1048576 || this.isFull() || !this.canApply()) return null;
+    let value: unknown;
+    try {
+      value = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+    if (!Array.isArray(value) || value.length !== 1 || !Array.isArray(value[0]?.frames)) return null;
+    const [read] = readPanelLayouts(raw);
+    if (!read || read.frames.length !== value[0].frames.length) return null;
+    const layout = { ...read, id: generateUuid() };
+    return this.change({ kind: 'keep', layout }).some((item) => item.id === layout.id) ? layout : null;
+  }
+
   /** Stops keeping an arrangement. */
   forget(id: string): void {
     this.change({ kind: 'forget', id });
