@@ -1,3 +1,68 @@
+# ユドナリウムちょいたし
+
+[Udonarium Axe](https://github.com/Xelltis/udonarium_axe)に、カードの受け渡しやチャットの読み上げなど、オンラインセッション中の操作を助ける機能を加えた非公式フォークです。
+
+**tyoitashi r24／Axe v1.90.0**　2026年12月18日更新
+
+[試用サイト](https://udonarium-trial.synwork.work/) · [r24の使い方と移行手順](docs/TYOITASHI_R24.md) · [版の履歴](TYOITASHI_VERSIONS.md) · [変更とコミット](TYOITASHI_CHANGES.md)
+
+## r24でできること
+
+| やりたいこと | 操作 |
+| --- | --- |
+| 手札から場に出す | 一覧から盤面にドラッグし、表向きか裏向きかを選びます。ほかの人に渡すときは、その人の手札の枠にドロップします。 |
+| 不在の人の手札を見る | GMは手札一覧から確認できます。「全員公開」にすると、参加者にも見えます。 |
+| 卓ごとにカードの扱いを決める | 「部屋設定」→「手札の公開」で、PLの引き取り、手渡し、編集を個別に設定します。 |
+| チャットを耳で追う | 発言ごとに再生するか、読むタブを選んで自動読み上げを始めます。ルビは`｜漢字《かんじ》`と`|漢字<かんじ>`の両方を使えます。 |
+| 大きな敵の部位を分ける | コマを右クリックして「部位に分ける」を選び、一枚絵の中で範囲を指定します。 |
+| 卓の準備を共有する | 窓のレイアウトやホットバーのページをチャットで配れます。複数のコマをまとめて対象にするにはAlt＋ドラッグで囲みます。 |
+
+## r23をご利用の方へ
+
+元のセーブZIPを残したうえでお試しください。旧版の一枚絵の部位分けは引き継げません。ドッキングの操作は公式版に合わせました。部屋サーバーの通信規約が変わったため、参加者全員が入室前にページを再読み込みしてください。
+
+[公式の利用ガイド](https://xelltis.github.io/udonarium_axe/)では基本操作を、[r24の使い方](docs/TYOITASHI_R24.md)ではこの版の設定や表示上の注意点を案内しています。
+
+## ソースとビルド
+
+- [r24の固定ソース](https://github.com/synchro4351/udonarium_axe_tyoitashi/tree/581ebd7b14a0f04fbd838e3a88ccf437fc7a9cea) · [開発ブランチ](https://github.com/synchro4351/udonarium_axe_tyoitashi/tree/codex/rebuild-v190)
+- 既定の`main`は紹介用です。開発版を手元で試すときは次の手順で取得してください。固定版を再現する場合は、`npm ci`の前に`git switch --detach 581ebd7b14a0f04fbd838e3a88ccf437fc7a9cea`を実行します。
+
+```sh
+git clone --branch codex/rebuild-v190 https://github.com/synchro4351/udonarium_axe_tyoitashi.git
+cd udonarium_axe_tyoitashi
+npm ci
+npm run build
+```
+
+ビルドにはAI連携のブリッジ2種類も含まれます。接続設定やサーバー構築については[公式README](https://github.com/Xelltis/udonarium_axe#readme)をご覧ください。部屋サーバーで手札の権限を適用するには、サーバー側も同じ規則に対応している必要があります。
+
+## 公式Axeに入った機能
+
+私家版で先に作った機能のうち、公式Axeに同じものが入ったものは公式の実装へ移し、保存済みのデータは引き継いでいます。カットインのフォント選択と話者の画像・名前・立ち絵合わせ、画像スタンプとリアクション、頭上の吹き出し、文字だけのログ、手札の受け渡しと引き継ぎ、共有メモの整形、ルビ、画像の取り込み時の編集、招待リンクで入った見学者へのログインの案内、ラウンド数を省いたバフを残すことがこれにあたります。使い方は公式の説明をご覧ください。
+
+カード表面の文章機能は、公式Axe v1.48.0へ採用されました。[元の提案ブランチ](https://github.com/synchro4351/udonarium_axe_tyoitashi/tree/feature/card-face-text)は参考資料として残しています。
+
+## 読み上げを足した理由
+
+チャットを目で追い続けることに負担がある人にも、卓の会話を追いやすくするために作りました。読み上げが常に必須というほどではなくても、音声が少し補助してくれると遊びやすい、という使い方を想定しています。
+
+テキスト表示を置き換えるものではなく、必要な人が自分の端末で選べる補助機能です。ブラウザのSpeechSynthesisを使用するため、声の種類や品質は端末・ブラウザに依存します。
+
+## 利用上の注意
+
+試用サイトには実験的な機能もあります。大切なデータは手元に保存してください。フォントや絵文字の見え方、読み上げに使える声は端末によって異なります。リモート音声を許可すると発言の本文が音声提供サービスに送られる場合があります。
+
+## ライセンス・謝辞
+
+[MIT License](LICENSE)。Udonarium、Udonarium Lily、Udonarium Axeをはじめとする先行作品の著作権表示を保持しています。[素材のライセンス・帰属](src/assets/copyright.txt)も参照してください。
+
+---
+
+## ベースとなった公式版のREADME
+
+以下は公式Axe v1.90.0の資料です。リリースやバッジのリンク先は公式プロジェクトです。
+
 # Udonarium Axe
 
 [![Latest release](https://img.shields.io/github/v/release/Xelltis/udonarium_axe?logo=github)](https://github.com/Xelltis/udonarium_axe/releases/latest)
