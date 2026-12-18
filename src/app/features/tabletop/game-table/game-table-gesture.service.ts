@@ -2,6 +2,7 @@ import { computed, inject, Injectable, linkedSignal } from '@angular/core';
 import { CoordinateService } from '@axe/application/input/coordinate.service';
 import { PointerDeviceService } from '@axe/application/input/pointer-device.service';
 import { FloorPictureService } from '@axe/application/tabletop/floor-picture.service';
+import { PieceTargetService } from '@axe/application/tabletop/piece-target.service';
 import { TableCameraService } from '@axe/application/tabletop/table-camera.service';
 import { TablePickService } from '@axe/application/tabletop/table-pick.service';
 import { TablePiecesService } from '@axe/application/tabletop/table-pieces.service';
@@ -110,6 +111,7 @@ export class GameTableGestureService {
   private readonly backdropFrame = inject(BackdropFrameService);
   private readonly selectionSignalService = inject(SelectionSignalService);
   private readonly tabletopService = inject(TabletopService);
+  private readonly pieceTarget = inject(PieceTargetService);
   private readonly coordinateService = inject(CoordinateService);
   private readonly tablePick = inject(TablePickService);
   private readonly tableCamera = inject(TableCameraService);
@@ -598,6 +600,14 @@ export class GameTableGestureService {
 
   private onMarqueeEnd(rect: MarqueeRect, modifiers: MarqueeModifiers): void {
     this.selectionSignalService.marqueeState.set(null);
+    if (modifiers.target) {
+      // Alt and a drag aims at the pieces inside, as Alt and a click aims at one, and leaves the
+      // selection alone.
+      const pieces = this.pieceTarget.aimable();
+      const hits = new Set(selectByRect(pieces, rect, { gridSize: this.tabletopService.gridSize() }));
+      this.pieceTarget.aimAlso(pieces.filter((piece) => hits.has(piece.identifier)));
+      return;
+    }
     const candidates = this.collectSelectableObjects();
     const hits = selectByRect(candidates, rect, { gridSize: this.tabletopService.gridSize() });
     const joins = marqueeApply(modifiers, this.selectionSignalService.selectionSize() > 0);
